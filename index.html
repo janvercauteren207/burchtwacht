@@ -135,7 +135,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
 #tAlt{right:calc(118px + env(safe-area-inset-right));bottom:24px;width:58px;height:58px}
 #tJump{right:calc(30px + env(safe-area-inset-right));bottom:118px;width:56px;height:56px}
 #tBuild{display:none;right:calc(84px + env(safe-area-inset-right));top:106px;border-radius:20px;width:auto;height:auto;padding:9px 16px;font-size:16px;background:rgba(150,110,40,.75)}
-#tmenu{position:absolute;right:calc(8px + env(safe-area-inset-right));top:104px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#tmenu{position:absolute;right:calc(8px + env(safe-area-inset-right));top:104px;display:grid;grid-template-columns:auto auto;gap:5px;justify-items:end;direction:rtl}#tmenu .tb{direction:ltr}
 #tmenu .tb{position:static;border-radius:14px;width:auto;height:auto;padding:6px 10px;font-size:13px}
 #hud.bv .tb.fp,#hud.bv #joy{display:none}
 .touch #hud.bv #tBuild{display:none!important}
@@ -168,6 +168,28 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   .wrap{padding:14px 12px 28px}.logo{font-size:38px}.sub{font-size:15px;margin:2px 0 12px}
 }
 @media (max-width:700px){.top{transform:translateX(-50%) scale(.92)}.skills{grid-template-columns:1fr}.code{font-size:44px}table{font-size:14px}}
+
+/* nieuw: gebeurtenissen, pings, snelle berichten, prestaties */
+.bar.blue>i{background:linear-gradient(#8fc8ff,#3f7fd0)}
+#hEv{border-color:#8a6ac0;min-width:150px}#hEv b{font-size:17px;color:#d9c2ff}#hEv span{font-size:12px;display:block;max-width:230px;line-height:1.1}
+#banner .s2{font-size:17px;color:#d9c2ff;margin-top:4px;max-width:70vw;margin-left:auto;margin-right:auto}
+#bosst{font-size:13px;margin-top:2px;text-shadow:0 1px 3px #000}
+#pings{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#pings .pg{position:absolute;left:0;top:0;will-change:transform;text-align:center}
+#pings .pg i{display:block;font-style:normal;width:30px;height:30px;line-height:26px;margin:-15px 0 0 -15px;border:3px solid;border-radius:50%;background:rgba(10,8,6,.7);font-weight:700;font-size:20px;box-shadow:0 0 12px rgba(0,0,0,.6);animation:pgp .9s ease-in-out infinite alternate}
+#pings .pg b{display:block;font-size:13px;text-shadow:0 1px 3px #000;margin-top:3px;white-space:nowrap}
+#pings .pg span{display:block;font-size:12px;color:var(--dim);text-shadow:0 1px 3px #000}
+#pings .pg.off i{opacity:.8;border-style:dashed}
+@keyframes pgp{from{transform:scale(1)}to{transform:scale(1.18)}}
+#qm{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);display:none;flex-direction:column;gap:5px;min-width:270px;padding:10px 12px;pointer-events:auto;z-index:6}
+#qm.on{display:flex}#qm .btn{text-align:left}
+#wxl{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .5s}
+#wxl.on{opacity:1}
+#wxl.flash{background:rgba(220,230,255,.9);transition:none;opacity:.85}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ach{padding:10px 12px;opacity:.78}.ach.got{opacity:1;border-color:var(--gold)}
+.touch #qm{bottom:60px}.touch #pings .pg i{width:26px;height:26px;line-height:22px;margin:-13px 0 0 -13px;font-size:17px}
+.touch #hEv{min-width:90px}.touch #hEv b{font-size:14px}.touch #hEv span{display:none}
 </style>
 </head>
 <body>
@@ -180,8 +202,9 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
     <div class="chip"><b id="hTimer">2:00</b><span id="hTimerL">tot de wave</span></div>
     <div class="chip"><b id="hGold">0</b><span>groepskas</span></div>
     <div class="chip"><b id="hEn">0</b><span id="hEnL">kills</span></div>
+    <div class="chip" id="hEv" style="display:none"><b id="hEvN"></b><span id="hEvS"></span></div>
   </div>
-  <div id="bossbar"><div id="bossn" class="fancy gold" style="font-size:22px"></div><div class="bar red"><i id="bossi" style="width:100%"></i></div></div>
+  <div id="bossbar"><div id="bossn" class="fancy gold" style="font-size:22px"></div><div class="bar red"><i id="bossi" style="width:100%"></i></div><div id="bossshw" class="bar blue" style="height:7px;margin-top:3px;display:none"><i id="bossshi" style="width:100%"></i></div><div id="bosst" class="small dim"></div></div>
   <div class="bl">
     <div class="bar hp" id="hpbar"><i id="hpi" style="width:100%"></i><span id="hpt"></span></div>
     <div class="row small" style="justify-content:space-between"><span id="lvt" class="gold fancy" style="font-size:18px"></span><span id="lvx" class="dim"></span></div>
@@ -192,7 +215,8 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   <div class="tr"><canvas id="mini" width="156" height="156"></canvas><div id="team" class="col small" style="gap:4px;width:156px"></div></div>
   <div class="br"><div id="chatlog"></div><input id="chatin" class="pe" type="text" maxlength="140" placeholder="Bericht aan het team... (Enter = verstuur, Esc = sluiten)" autocomplete="off"></div>
   <div id="cross"></div><div id="charge"></div>
-  <div id="banner"><div class="t fancy" id="bt"></div><div class="s" id="bs"></div></div>
+  <div id="banner"><div class="t fancy" id="bt"></div><div class="s" id="bs"></div><div class="s2" id="bs2"></div></div>
+  <div id="pings"></div><div id="qm" class="card pe"></div><div id="wxl"></div>
   <div id="toasts"></div>
   <div id="down"><div class="fancy" style="font-size:42px;color:#ff9a8a">Je bent gevallen</div><div id="downs" style="font-size:19px"></div></div>
   <div id="perks"></div>
@@ -203,7 +227,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
     <div id="joy"><i id="joyk"></i></div>
     <button id="tAtk" class="tb fp">Aanval</button><button id="tAlt" class="tb fp">Tweede</button><button id="tJump" class="tb fp">Spring</button>
     <button id="tBuild" class="tb pill2">Bouwen</button>
-    <div id="tmenu"><button id="tPause" class="tb sm">Menu</button><button id="tChat" class="tb sm">Chat</button><button id="tScore" class="tb sm">Score</button></div>
+    <div id="tmenu"><button id="tPause" class="tb sm">Menu</button><button id="tChat" class="tb sm">Chat</button><button id="tPing" class="tb sm">Ping</button><button id="tQm" class="tb sm">Bericht</button><button id="tScore" class="tb sm">Score</button></div>
   </div>
 </div>
 <div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:14px">Klik om verder te spelen</div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
@@ -327,16 +351,28 @@ const ST = {
   ballista: { n: 'Ballista', cat: 'Geschut', w: 1, h: 1, cost: 190, hp: 320, ht: 1.6, auto: 'ballista', mount: 1, range: 44, dmg: 90, rate: 2.2, d: 'Schiet automatisch grote bolten. Doorboort twee vijanden. Staat ook bovenop een muur of toren (groter overzicht).' },
   pek: { n: 'Pekketel', cat: 'Geschut', w: 1, h: 1, cost: 150, hp: 320, ht: 1.5, auto: 'pek', mount: 1, range: 7, dmg: 34, rate: 3.2, d: 'Giet automatisch kokende pek over vijanden in de buurt. Zet hem achter de muur of bovenop een muur of toren.' },
   piek: { n: 'Piekenval', cat: 'Geschut', w: 1, h: 1, cost: 45, hp: 120, ht: 0, trap: 1, charges: 10, dmg: 60, d: 'Verborgen pieken: tien keer schade aan wie erover loopt.' },
+  gracht: { n: 'Slotgracht', cat: 'Verdediging', w: 1, h: 1, cost: 30, hp: 100, ht: 0, moat: 1, d: 'Water rond je kasteel: vijanden waden er 65% trager doorheen en nemen 20% meer schade. Jij ook: in het water loop je trager. Niet te breken.' },
+  brug: { n: 'Ophaalbrug', cat: 'Verdediging', w: 1, h: 1, cost: 120, hp: 450, ht: 0, gate: 1, bridge: 1, d: 'Moet over een slotgracht liggen. Gaat omlaag als jij in de buurt bent en omhoog voor vijanden: die moeten hem eerst breken.' },
+  olie: { n: 'Oliepoel', cat: 'Geschut', w: 1, h: 1, cost: 40, hp: 100, ht: 0, trap: 1, oil: 1, charges: 3, d: 'Vijanden glijden erover (45% trager) en raken met olie bedekt. Vuur ontsteekt de olie (3 keer).' },
+  vuur: { n: 'Vuurval', cat: 'Geschut', w: 1, h: 1, cost: 85, hp: 120, ht: 0, trap: 1, fire: 1, charges: 8, dmg: 70, d: 'Ontploft in vuur zodra een vijand erop stapt, dubbel zo hard bij vijanden met olie. Ontsteekt ook oliepoelen in de buurt. 8 keer.' },
   boerderij: { n: 'Boerderij', cat: 'Gebouwen', w: 2, h: 2, cost: 150, hp: 520, ht: 2.6, inc: 22, d: 'Brengt elke bouwfase extra goud op (+22 per niveau-eenheid).' },
   smidse: { n: 'Smidse', cat: 'Gebouwen', w: 2, h: 2, cost: 230, hp: 620, ht: 2.6, d: 'Alle spelers: +6% schade per niveau.' },
   kapel: { n: 'Kapel', cat: 'Gebouwen', w: 2, h: 2, cost: 210, hp: 620, ht: 3.0, d: 'Genezende grond: levensherstel binnen 14 m en tussen waves volledig herstel.' },
   markt: { n: 'Markt', cat: 'Gebouwen', w: 2, h: 2, cost: 170, hp: 520, ht: 2.2, d: '+8% goud per gedode vijand per niveau.' },
   hart: { n: 'Kasteelhart', cat: '', w: 2, h: 2, cost: 0, hp: 4000, ht: 2.2, fixed: 1, d: 'Het hart van je kasteel. Valt het, dan is het spel voorbij.' }
 };
-const ST_ORDER = ['palissade', 'muur', 'toren', 'poort', 'trap', 'ballista', 'pek', 'piek', 'boerderij', 'smidse', 'kapel', 'markt'];
+const ST_ORDER = ['palissade', 'muur', 'toren', 'poort', 'trap', 'ballista', 'pek', 'piek', 'boerderij', 'smidse', 'kapel', 'markt', 'gracht', 'brug', 'olie', 'vuur'];
 const HPM = [1, 1.7, 2.6], FXM = [1, 1.5, 2.2], UPM = [0, .9, 1.8];   // per niveau: levens, effect, upgradekosten t.o.v. basis
 const SELL = .6;
-const REPLACES = { muur: ['palissade'], poort: ['palissade', 'muur'], toren: ['palissade', 'muur'] };  // nieuw bouwwerk vervangt deze (de oude worden automatisch verkocht)
+/* torens: bij niveau 2 en 3 kies je uit twee verbeteringen */
+const TSP = {
+  boog: { n: 'Boogschutters', lv: 2, d: 'Soldaten op de toren schieten automatisch pijlen (bereik 30 m).' },
+  steun: { n: 'Steunberen', lv: 2, d: '+50% levens en herstelt nabije muren en poorten langzaam.' },
+  vuur: { n: 'Vuurkorf', lv: 3, d: 'Brandende kolen: schaadt en verbrandt vijanden binnen 9 m.' },
+  elite: { n: 'Elitewacht', lv: 3, d: 'Pijlen doen ruim twee keer zoveel schade en worden sneller afgevuurd (geeft ook pijlen zonder boogschutters).' }
+};
+const TSP_AT = { 2: ['boog', 'steun'], 3: ['vuur', 'elite'] };
+const REPLACES = { muur: ['palissade'], poort: ['palissade', 'muur'], toren: ['palissade', 'muur'], brug: ['gracht'] };  // nieuw bouwwerk vervangt deze (de oude worden automatisch verkocht)
 
 /* vijanden */
 const EN = {
@@ -347,11 +383,26 @@ const EN = {
   ram: { n: 'Stormram', hp: 520, dmg: 0, spd: 2.1, reach: 2.4, rate: 1.6, r: 1.1, h: 2.2, xp: 28, gold: 25, from: 6, cost: 7, w: 2, big: 1, sdm: 7 },
   kata: { n: 'Katapult', hp: 230, dmg: 0, spd: 1.6, reach: 2, rate: 6.5, range: 46, r: 1.2, h: 2.4, xp: 30, gold: 25, from: 11, cost: 8, w: 1.5, big: 1, sdm: 5 },
   toren: { n: 'Belegeringstoren', hp: 950, dmg: 0, spd: 1.5, reach: 2.4, rate: 5, r: 1.6, h: 6, xp: 55, gold: 50, from: 14, cost: 15, w: 1, big: 1, sdm: 1 },
+  sap: { n: 'Sappeur', hp: 55, dmg: 0, spd: 4.6, reach: 1.6, rate: 1, r: .45, h: 1.7, xp: 9, gold: 7, from: 7, cost: 2.4, w: 4, sapper: 1 },
+  vleer: { n: 'Reuzenvleermuis', hp: 70, dmg: 12, spd: 6.2, reach: 2.0, rate: 1.4, r: .55, h: 1.1, xp: 10, gold: 8, from: 9, cost: 3, w: 3.5, fly: 1 },
+  heler: { n: 'Veldscheerder', hp: 110, dmg: 0, spd: 2.7, reach: 2, rate: 1.2, r: .5, h: 1.9, xp: 14, gold: 12, from: 10, cost: 4, w: 2.5, healer: 1 },
   boss1: { n: 'Zwartvaan de Heerser', hp: 2400, dmg: 50, spd: 2.7, reach: 3.2, rate: 1.5, r: 1.0, h: 3.0, xp: 400, gold: 350, boss: 1, big: 1, arm: .3, sdm: 3 },
   boss2: { n: 'Grol de Brekeram', hp: 4200, dmg: 0, spd: 2.1, reach: 3, rate: 1.4, r: 1.7, h: 3.4, xp: 450, gold: 400, boss: 1, big: 1, sdm: 16 },
-  boss3: { n: 'Rovershoofd Morwen', hp: 2900, dmg: 44, spd: 3.1, reach: 2.6, rate: 1.2, r: .9, h: 2.6, xp: 450, gold: 400, boss: 1, big: 1, arm: .2, sdm: 2 }
+  boss3: { n: 'Rovershoofd Morwen', hp: 2900, dmg: 44, spd: 3.1, reach: 2.6, rate: 1.2, r: .9, h: 2.6, xp: 450, gold: 400, boss: 1, big: 1, arm: .2, sdm: 2 },
+  boss4: { n: 'Gorm de Steenreus', hp: 3600, dmg: 55, spd: 2.3, reach: 3.6, rate: 1.8, r: 1.3, h: 4.2, xp: 520, gold: 450, boss: 1, big: 1, arm: .15, sdm: 3, shield: .35 }
 };
-const BOSSES = ['boss1', 'boss2', 'boss3'];
+const BOSSES = ['boss1', 'boss2', 'boss3', 'boss4'];
+/* eigen trucs van de baas, voor in het scherm */
+const BOSSTIP = { boss1: 'Roept versterking op en raast bij de helft van zijn levens.', boss2: 'Een brekende ram: laat hem niet bij je muren komen.', boss3: 'Roept bij 2/3 en 1/3 van zijn levens een roversbende.', boss4: 'Zijn schild moet eerst kapot. Stampt de grond: spring!' };
+
+/* weer en gebeurtenissen: tot 55% kans per wave vanaf wave 2 */
+const EVENTS = {
+  nacht: { c: 'Mist · +30% buit', n: 'Nachtwave', s: 'Dikke mist: je ziet minder ver. +30% goud en ervaring.', rw: 1.3, ic: '🌙' },
+  storm: { c: 'Wind buigt pijlen · bliksem', n: 'Storm', s: 'De wind buigt alle pijlen en bolten af. Bliksem slaat in op je kasteel.', rw: 1.15, ic: '⛈' },
+  flank: { c: 'Extra kant · +20% buit', n: 'Flankaanval', s: 'Vijanden komen ook van een extra kant! +20% goud en ervaring.', rw: 1.2, ic: '⚔' },
+  maan: { c: 'Sterker · +50% buit', n: 'Bloedmaan', s: 'Vijanden zijn 25% sterker en slaan 20% harder, maar leveren 50% meer buit.', rw: 1.5, hm: 1.25, dmm: 1.2, ic: '🌑' }
+};
+const EVIDS = Object.keys(EVENTS);
 
 /* voordelen per spel (1 uit 3 na elke wave) */
 const PERKS = [
@@ -512,7 +563,7 @@ let PROF = null, PROF_TEST = false;
 const SKORDER = []; WIDS.forEach(w => SKILLS[w].forEach(s => SKORDER.push(s.id)));
 
 function newProfile(name, cls) {
-  return { v: 1, name: (name || 'Wachter').slice(0, 16), weapons: [cls], xp: 0, gold: 0, own: {}, st: { runs: 0, best: 0, kills: 0, earned: 0 }, made: Date.now() };
+  return { v: 1, name: (name || 'Wachter').slice(0, 16), weapons: [cls], xp: 0, gold: 0, own: {}, st: { runs: 0, best: 0, kills: 0, earned: 0 }, ach: {}, cnt: { sap: 0, vleer: 0, heler: 0, boss: 0, evs: 0 }, daily: { dn: '', last: '', streak: 0 }, made: Date.now() };
 }
 function saveProfile() { if (PROF_TEST || !PROF) return; try { localStorage.setItem(LSKEY, JSON.stringify(PROF)); } catch (e) { /* opslag vol of niet beschikbaar */ } }
 function loadProfile() {
@@ -525,6 +576,9 @@ function sanitize(p) {
   const own = {}; Object.keys(p.own || {}).forEach(k => { if (SKBY[k]) own[k] = 1; }); p.own = own;
   p.st = Object.assign({ runs: 0, best: 0, kills: 0, earned: 0 }, p.st || {});
   p.name = String(p.name || 'Wachter').slice(0, 16);
+  const ach = {}; Object.keys(p.ach || {}).forEach(k => { if (ACHBY[k]) ach[k] = +p.ach[k] || 1; }); p.ach = ach;
+  const c = p.cnt || {}; p.cnt = { sap: Math.max(0, +c.sap || 0), vleer: Math.max(0, +c.vleer || 0), heler: Math.max(0, +c.heler || 0), boss: Math.max(0, +c.boss || 0), evs: (+c.evs || 0) & 15 };
+  const d = p.daily || {}; p.daily = { dn: String(d.dn || '').slice(0, 10), last: String(d.last || '').slice(0, 10), streak: Math.max(0, Math.min(9999, +d.streak || 0)) };
   return p;
 }
 function testProfile() {
@@ -539,7 +593,8 @@ function addXp(p, amt) { const a = profLv(p); p.xp = Math.min(xpTotal(MAXLV), p.
 function exportCode(p) {
   let bits = ''; SKORDER.forEach(id => { bits += p.own[id] ? '1' : '0'; });
   let hex = ''; for (let i = 0; i < bits.length; i += 4) hex += parseInt(bits.slice(i, i + 4).padEnd(4, '0'), 2).toString(16);
-  const body = JSON.stringify([p.name, p.weapons.map(w => WIDS.indexOf(w)).join(''), Math.floor(p.xp), Math.floor(p.gold), hex, p.st.runs, p.st.best, p.st.kills, p.st.earned]);
+  let ab = ''; ACH.forEach(a => { ab += p.ach[a.id] ? '1' : '0'; }); let ahex = ''; for (let i = 0; i < ab.length; i += 4) ahex += parseInt(ab.slice(i, i + 4).padEnd(4, '0'), 2).toString(16);
+  const body = JSON.stringify([p.name, p.weapons.map(w => WIDS.indexOf(w)).join(''), Math.floor(p.xp), Math.floor(p.gold), hex, p.st.runs, p.st.best, p.st.kills, p.st.earned, ahex, [p.cnt.sap, p.cnt.vleer, p.cnt.heler, p.cnt.boss, p.cnt.evs], p.daily.dn, p.daily.last, p.daily.streak]);
   const b64 = btoa(unescape(encodeURIComponent(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return 'BW1.' + b64 + '.' + adler(b64).toString(36);
 }
@@ -552,6 +607,9 @@ function importCode(code) {
     p.weapons = String(a[1]).split('').map(i => WIDS[+i]); p.xp = +a[2]; p.gold = +a[3];
     for (let i = 0; i < SKORDER.length; i++) { if ((parseInt(a[4][i >> 2], 16) >> (3 - (i & 3))) & 1) p.own[SKORDER[i]] = 1; }
     p.st = { runs: +a[5] || 0, best: +a[6] || 0, kills: +a[7] || 0, earned: +a[8] || 0 };
+    if (typeof a[9] === 'string') for (let i = 0; i < ACH.length; i++) { if ((parseInt(a[9][i >> 2], 16) >> (3 - (i & 3))) & 1) p.ach[ACH[i].id] = Date.now(); }
+    if (Array.isArray(a[10])) p.cnt = { sap: +a[10][0] || 0, vleer: +a[10][1] || 0, heler: +a[10][2] || 0, boss: +a[10][3] || 0, evs: +a[10][4] || 0 };
+    p.daily = { dn: String(a[11] || ''), last: String(a[12] || ''), streak: +a[13] || 0 };
     return sanitize(p);
   } catch (e) { return null; }
 }
@@ -570,8 +628,112 @@ function calcStats(own, wid) {
 /* totale kost van wat al gekocht is, om te laten zien */
 function ownCount(p) { return Object.keys(p.own).length; }
 
+/* ===== prestaties en dagelijkse uitdaging ===== */
+const ACH = [
+  { id: 'w5', n: 'Eerste bloed', d: 'Haal wave 5.', r: 100, ck: c => c.wave >= 5 },
+  { id: 'w10', n: 'Standvastig', d: 'Haal wave 10.', r: 250, ck: c => c.wave >= 10 },
+  { id: 'w15', n: 'Vestingwacht', d: 'Haal wave 15.', r: 500, ck: c => c.wave >= 15 },
+  { id: 'w20', n: 'Onneembaar', d: 'Haal wave 20.', r: 900, ck: c => c.wave >= 20 },
+  { id: 'w30', n: 'Legende van de Burcht', d: 'Haal wave 30.', r: 2500, ck: c => c.wave >= 30 },
+  { id: 'k100', n: 'Honderdtal', d: 'Versla in totaal 100 vijanden.', r: 150, ck: c => c.kills >= 100, pg: c => c.kills, mx: 100 },
+  { id: 'k1000', n: 'Duizendtal', d: 'Versla in totaal 1.000 vijanden.', r: 600, ck: c => c.kills >= 1000, pg: c => c.kills, mx: 1000 },
+  { id: 'k5000', n: 'Slagveldheer', d: 'Versla in totaal 5.000 vijanden.', r: 2000, ck: c => c.kills >= 5000, pg: c => c.kills, mx: 5000 },
+  { id: 'boss1', n: 'Heerser gevallen', d: 'Versla een eindbaas.', r: 300, ck: c => c.cnt.boss >= 1 },
+  { id: 'boss5', n: 'Bazenbreker', d: 'Versla vijf eindbazen.', r: 900, ck: c => c.cnt.boss >= 5, pg: c => c.cnt.boss, mx: 5 },
+  { id: 'gorm', n: 'Steenbreker', d: 'Breek het schild van Gorm de Steenreus en versla hem.', r: 800, ck: () => false },
+  { id: 'sap25', n: 'Ontmijner', d: 'Versla 25 sappeurs.', r: 400, ck: c => c.cnt.sap >= 25, pg: c => c.cnt.sap, mx: 25 },
+  { id: 'bat25', n: 'Vleermuisjager', d: 'Versla 25 reuzenvleermuizen.', r: 400, ck: c => c.cnt.vleer >= 25, pg: c => c.cnt.vleer, mx: 25 },
+  { id: 'heler15', n: 'Geen genade voor de scheerder', d: 'Versla 15 veldscheerders.', r: 400, ck: c => c.cnt.heler >= 15, pg: c => c.cnt.heler, mx: 15 },
+  { id: 'storm', n: 'Stormvast', d: 'Overleef een stormwave.', r: 200, ck: c => (c.cnt.evs & 1) > 0 },
+  { id: 'nacht', n: 'Nachtwacht', d: 'Overleef een nachtwave.', r: 200, ck: c => (c.cnt.evs & 2) > 0 },
+  { id: 'flank', n: 'Flankdekking', d: 'Overleef een flankaanval.', r: 200, ck: c => (c.cnt.evs & 4) > 0 },
+  { id: 'maan', n: 'Maanbestendig', d: 'Overleef een bloedmaan.', r: 300, ck: c => (c.cnt.evs & 8) > 0 },
+  { id: 'evall', n: 'Weerbestendig', d: 'Overleef alle vier de soorten gebeurtenissen.', r: 800, ck: c => (c.cnt.evs & 15) === 15 },
+  { id: 'moat', n: 'Burcht met slotgracht', d: 'Heb tien stukken slotgracht en een ophaalbrug.', r: 300, ck: c => c.st.gracht >= 10 && c.st.brug >= 1 },
+  { id: 'olievuur', n: 'Vuur en olie', d: 'Heb een oliepoel en een vuurval staan.', r: 200, ck: c => c.st.olie >= 1 && c.st.vuur >= 1 },
+  { id: 'vuurdoop', n: 'Vuurdoop', d: 'Ontsteek met een vuurval oliepoelen of vijanden met olie.', r: 300, ck: () => false },
+  { id: 'tspec', n: 'Torenmeester', d: 'Geef een toren twee verbeteringen.', r: 300, ck: c => c.maxSp >= 2 },
+  { id: 'bouw60', n: 'Bouwheer', d: 'Heb 60 bouwwerken tegelijk.', r: 300, ck: c => c.nst >= 60, pg: c => c.nst, mx: 60 },
+  { id: 'flaw', n: 'Onaantastbaar', d: 'Overleef 3 waves achter elkaar zonder een bouwwerk te verliezen.', r: 500, ck: c => c.flaw >= 3, pg: c => c.flaw, mx: 3 },
+  { id: 'rich', n: 'Goudkoorts', d: 'Heb 10.000 goud in de groepskas.', r: 300, ck: c => c.gold >= 10000 },
+  { id: 'team', n: 'Samen sterk', d: 'Overleef een wave met minstens twee spelers.', r: 200, ck: c => c.players >= 2 && c.wave >= 1 },
+  { id: 'ping', n: 'Wijsvinger', d: 'Gebruik een ping (V).', r: 50, ck: () => false },
+  { id: 'qmsg', n: 'Praatgraag', d: 'Stuur een snel bericht (C).', r: 50, ck: () => false },
+  { id: 'lv50', n: 'Ervaren', d: 'Bereik level 50.', r: 300, ck: c => c.lvl >= 50 },
+  { id: 'lv100', n: 'Veteraan', d: 'Bereik level 100.', r: 700, ck: c => c.lvl >= 100 },
+  { id: 'lv200', n: 'Held van het Rijk', d: 'Bereik level 200.', r: 1500, ck: c => c.lvl >= 200 },
+  { id: 'daily1', n: 'Dagelijkse plicht', d: 'Voltooi een dagelijkse uitdaging.', r: 200, ck: () => false },
+  { id: 'daily7', n: 'Gewoontedier', d: 'Voltooi de dagelijkse uitdaging zeven dagen achter elkaar.', r: 1000, ck: () => false }
+];
+const ACHBY = {}; ACH.forEach(a => { ACHBY[a.id] = a; });
+
+function achCtx() {
+  const st = {}; let nst = 0, maxSp = 0; WD.structs.forEach(s => { st[s.t] = (st[s.t] || 0) + 1; if (!ST[s.t].fixed && !ST[s.t].moat) nst++; if (s.sp && s.sp.length > maxSp) maxSp = s.sp.length; });
+  const mi = getMI(), r = GM.run || {};
+  return { wave: G.reached | 0, kills: (PROF.st.kills | 0) + (mi.kl || 0), lvl: profLv(PROF), cnt: PROF.cnt, st, nst, maxSp, flaw: r.flawMax || 0, gold: r.goldMax || 0, players: G.players.size };
+}
+function achGive(id) {
+  if (!PROF || PROF_TEST || PROF.ach[id]) return; const a = ACHBY[id]; if (!a) return;
+  PROF.ach[id] = Date.now(); PROF.gold += a.r; if (GM.run && !GM.run.done) GM.run.gold0 += a.r; saveProfile();
+  if (typeof uiToast === 'function') uiToast('Prestatie behaald: ' + a.n + ' (+' + nf(a.r) + ' goud)'); if (typeof sfx === 'function') sfx('perk');
+}
+function achCheck() { if (!PROF || PROF_TEST) return; const c = achCtx(); ACH.forEach(a => { if (!PROF.ach[a.id] && a.ck(c)) achGive(a.id); }); }
+function achEvent(ev) {
+  if (!PROF || PROF_TEST || !GM.inGame) return; const c = PROF.cnt, r = GM.run || (GM.run = {}); let chk = false;
+  switch (ev.k) {
+    case 'kill': {
+      const t = ev.t; if (t === 'sap') c.sap++; else if (t === 'vleer') c.vleer++; else if (t === 'heler') c.heler++;
+      if (EN[t] && EN[t].boss) { c.boss++; r.bosses = (r.bosses | 0) + 1; if (t === 'boss4') achGive('gorm'); }
+      chk = (t === 'sap' || t === 'vleer' || t === 'heler' || (EN[t] && EN[t].boss)) || (G.kills % 25 === 0); break;
+    }
+    case 'pinged': achGive('ping'); break;
+    case 'quickmsg': achGive('qmsg'); break;
+    case 'ignite': if (ev.n >= 2) achGive('vuurdoop'); break;
+    case 'wavedone': {
+      r.flaw = ev.lost ? 0 : (r.flaw | 0) + 1; r.flawMax = Math.max(r.flawMax | 0, r.flaw); r.goldMax = Math.max(r.goldMax | 0, Math.round(G.gold));
+      let n = 0; WD.structs.forEach(s => { if (!ST[s.t].fixed && !ST[s.t].moat) n++; }); r.structMax = Math.max(r.structMax | 0, n);
+      if (ev.evt) c.evs |= { storm: 1, nacht: 2, flank: 4, maan: 8 }[ev.evt] || 0;
+      chk = true; break;
+    }
+    case 'over': chk = true; break;
+  }
+  if (chk) achCheck();
+  dailyCheck(ev);
+}
+
+/* ---------- dagelijkse uitdaging ---------- */
+function dailyKey(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function dailyOf(key) {
+  let s = adler('bw-daily-' + key) || 7; const rn = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  const kind = ['wave', 'kills', 'boss', 'flawless', 'goud', 'bouw'][Math.floor(rn() * 6)];
+  const obj = kind === 'wave' ? { k: 'wave', n: 8 + Math.floor(rn() * 7), t: n => 'Haal wave ' + n + '.' }
+    : kind === 'kills' ? { k: 'kills', n: (15 + Math.floor(rn() * 20)) * 10, t: n => 'Versla ' + nf(n) + ' vijanden in één spel.' }
+    : kind === 'boss' ? { k: 'boss', n: 1 + Math.floor(rn() * 2), t: n => 'Versla ' + (n === 1 ? 'een eindbaas' : n + ' eindbazen') + '.' }
+    : kind === 'flawless' ? { k: 'flawless', n: 3 + Math.floor(rn() * 2), t: n => 'Overleef ' + n + ' waves achter elkaar zonder een bouwwerk te verliezen.' }
+    : kind === 'goud' ? { k: 'goud', n: (30 + Math.floor(rn() * 30)) * 100, t: n => 'Heb ' + nf(n) + ' goud in de groepskas aan het einde van een wave.' }
+    : { k: 'bouw', n: 40 + Math.floor(rn() * 4) * 10, t: n => 'Heb ' + n + ' bouwwerken tegelijk.' };
+  const mod = rn() < .65 ? EVIDS[Math.floor(rn() * EVIDS.length)] : '';
+  return { key, obj, mod, txt: obj.t(obj.n) };
+}
+const dailyToday = () => dailyOf(dailyKey());
+const dailyDone = () => !!(PROF && PROF.daily && PROF.daily.dn === dailyKey());
+function dailyReward(d) { const st = (PROF.daily && PROF.daily.streak) || 0; return 400 + 80 * Math.min(10, st) + (d.mod ? 150 : 0); }
+function dailyProg(d) {
+  const r = GM.run || {}, o = d.obj;
+  switch (o.k) { case 'wave': return G.reached | 0; case 'kills': return G.kills | 0; case 'boss': return r.bosses | 0; case 'flawless': return r.flawMax | 0; case 'goud': return r.goldMax | 0; case 'bouw': return r.structMax | 0; }
+  return 0;
+}
+function dailyCheck() {
+  const d = GM.daily; if (!d || !PROF || PROF_TEST || dailyDone()) return;
+  if (dailyProg(d) < d.obj.n) return;
+  const key = d.key, prev = dailyKey(new Date(Date.now() - 86400000)), st = PROF.daily.last === prev ? (PROF.daily.streak | 0) + 1 : 1, rew = 400 + 80 * Math.min(10, st - 1) + (d.mod ? 150 : 0);
+  PROF.daily = { dn: key, last: key, streak: st }; PROF.gold += rew; if (GM.run && !GM.run.done) GM.run.gold0 += rew; saveProfile();
+  if (typeof uiToast === 'function') uiToast('Dagelijkse uitdaging voltooid! +' + nf(rew) + ' goud (reeks: ' + st + ')'); if (typeof sfx === 'function') sfx('fanfare');
+  achGive('daily1'); if (st >= 7) achGive('daily7');
+}
+
 /* ===== wereldraster: bouwwerken, hoogtes, botsing, vloeiveld voor de vijanden ===== */
-/* kind: 0 vrij, 1 massief, 2 muurtop (loopbaar), 3 trap, 4 poort, 5 val (piekenval) */
+/* kind: 0 vrij, 1 massief, 2 muurtop (loopbaar), 3 trap, 4 poort, 5 val (piekenval), 6 water (slotgracht) */
 const DIRS4 = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const WD = {
   occ: new Int32Array(MAP * MAP), occ2: new Int32Array(MAP * MAP), kind: new Uint8Array(MAP * MAP), rot: new Uint8Array(MAP * MAP), top: new Float32Array(MAP * MAP),
@@ -586,7 +748,7 @@ function wdRebuild() {
     for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) {
       const k = ti(s.x + dx, s.z + dz); if (k < 0 || k >= MAP * MAP) continue;
       WD.occ[k] = s.id; WD.rot[k] = s.rot || 0;
-      WD.kind[k] = T.walk ? 2 : T.stairs ? 3 : T.gate ? 4 : T.trap ? 5 : 1;
+      WD.kind[k] = T.walk ? 2 : T.stairs ? 3 : T.gate ? 4 : T.trap ? 5 : T.moat ? 6 : 1;
       WD.top[k] = T.gate ? 3 : (T.ht || 0);
     }
   });
@@ -618,7 +780,7 @@ function blockH(x, z) {
   const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE);
   if (!inMap(tx, tz)) return 0;
   const k = ti(tx, tz), kd = WD.kind[k];
-  if (kd === 0 || kd === 5) return 0;
+  if (kd === 0 || kd === 5 || kd === 6) return 0;
   if (kd === 3) return surfH(x, z);
   return WD.top[k];
 }
@@ -660,7 +822,7 @@ function arrowFree(ax, ay, az, bx, by, bz) {
 const NB8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function tileCost(k) {
   const kd = WD.kind[k];
-  if (kd === 0) return 1; if (kd === 5) return 1.4;
+  if (kd === 0) return 1; if (kd === 5) return 1.4; if (kd === 6) return 14;
   const s = WD.structs.get(WD.occ[k]); const hp = s ? s.hp : 100;
   if (kd === 4) return 4 + hp / 70;
   return 6 + hp / 26;
@@ -709,6 +871,7 @@ function canPlace(type, tx, tz, rot, ignoreId) {
     const x = tx + dx, z = tz + dz;
     if (!inBuild(x, z)) return 'Buiten de bouwzone.';
     const o = WD.occ[ti(x, z)];
+    if (T.bridge && !(o && WD.structs.get(o) && WD.structs.get(o).t === 'gracht')) return 'Een ophaalbrug moet over een slotgracht liggen.';
     if (o && o !== ignoreId) {
       const so = WD.structs.get(o);
       if (T.mount && so && so.t !== undefined && ST[so.t].walk) { if (WD.occ2[ti(x, z)]) return 'Op deze muur staat al geschut.'; continue; }
@@ -724,7 +887,7 @@ function canPlace(type, tx, tz, rot, ignoreId) {
 const G = {
   role: 'solo', phase: 'lobby', wave: 0, t: 0, timer: 0, gold: 0, kills: 0, sv: 0, nid: 1, over: null, perkEnd: 0,
   players: new Map(), enemies: new Map(), proj: new Map(), zones: [], ev: [], grp: { gold: 0, wall: 0, gun: 0 }, bon: { dmg: 0, gold: 0, reg: 0 },
-  spawn: null, heart: null, reached: 0, lastFlow: 0, flowDirty: true
+  spawn: null, heart: null, reached: 0, lastFlow: 0, flowDirty: true, event: null, lastEv: '', lostStr: 0, mod: null
 };
 const SIMDT = 1 / 30;
 let ONEV = null;                       // hulpfunctie die events doorgeeft (net/weergave)
@@ -736,7 +899,7 @@ const avgLevel = () => { let s = 0, n = 0; G.players.forEach(p => { if (!p.left)
 /* ---------- start ---------- */
 function resetGame() {
   G.phase = 'build'; G.wave = 0; G.t = 0; G.gold = WAVE.startGold; G.kills = 0; G.over = null; G.reached = 0; G.sv++;
-  G.enemies.clear(); G.proj.clear(); G.zones.length = 0; G.ev.length = 0; G.spawn = null; G.grp = { gold: 0, wall: 0, gun: 0 }; G.nid = 1000;
+  G.enemies.clear(); G.proj.clear(); G.zones.length = 0; G.ev.length = 0; G.spawn = null; G.grp = { gold: 0, wall: 0, gun: 0 }; G.nid = 1000; G.event = null; G.lastEv = ''; G.lostStr = 0;
   WD.structs.clear();
   const heart = mkStruct('hart', HX, HZ, 0); G.heart = heart;
   for (let i = 26; i <= 37; i++) for (let j = 26; j <= 37; j++) {
@@ -752,6 +915,7 @@ function mkStruct(t, x, z, rot) {
   const s = { id, t, x, z, rot: rot || 0, lv: 1, hp: T.hp, mhp: T.hp, cd: 0, ch: T.charges || 0 };
   if (!T.fixed && G.grp.wall && (t === 'palissade' || t === 'muur' || t === 'poort' || t === 'toren')) { s.mhp = Math.round(s.mhp * (1 + G.grp.wall)); s.hp = s.mhp; }
   if (T.mount && WD.kind[ti(x, z)] === 2) s.mnt = 1;   // bovenop een muur of toren
+  if (t === 'toren') s.sp = [];
   WD.structs.set(id, s); return s;
 }
 function spawnAt(p) { p.x = (HX + 1) * TILE + rnd(-6, 6); p.z = (HZ + 3.2) * TILE + rnd(-3, 3); p.y = 0; p.vy = 0; p.yaw = Math.PI; p.pitch = 0; }
@@ -795,7 +959,7 @@ function hurtStruct(s, dmg) {
   if (s.hp <= 0) {
     s.hp = 0; emit('sdead', { id: s.id, t: s.t, x: (s.x + ST[s.t].w / 2) * TILE, z: (s.z + ST[s.t].h / 2) * TILE });
     if (s.t === 'hart') { endGame('hart'); return; }
-    WD.structs.delete(s.id); wdRebuild(); recalcBonus(); G.flowDirty = true; G.sv++;
+    G.lostStr++; WD.structs.delete(s.id); wdRebuild(); recalcBonus(); G.flowDirty = true; G.sv++;
   }
 }
 function hurtP(p, dmg, src) {
@@ -822,9 +986,11 @@ function dealEnemy(e, base, p, o) {
   let d = base * (fx && !o.raw ? 1 + fx.dmg : 1), crit = false;
   if (fx && !o.nocrit) { if (Math.random() < .05 + fx.crit + (o.critb || 0)) { crit = true; d *= 1.5 + fx.critm; } }
   if (e.mark > G.t) d *= 1.4;
+  if (e.vuln > G.t) d *= 1.5;
+  if (e.inW) d *= 1.2;
   d *= 1 - (T.arm || 0);
-  e.hp -= d; if (p) e.last = p.id;
-  if (!o.quiet) emit('num', { x: e.x, y: T.h * (e.sc || 1) + .2, z: e.z, v: Math.round(d), c: crit ? 1 : 0 });
+  const full = d; d = absorb(e, d); e.hp -= d; if (p) e.last = p.id;
+  if (!o.quiet) emit('num', { x: e.x, y: (e.y || 0) + T.h * (e.sc || 1) + .2, z: e.z, v: Math.round(full), c: crit ? 1 : 0 });
   if (fx && !o.nofx) {
     if (fx.burn) addDot(e, 'burn', d * fx.burn, 3);
     if (fx.psn) addDot(e, 'psn', d * fx.psn, 5);
@@ -840,19 +1006,27 @@ function dealEnemy(e, base, p, o) {
   if (e.hp <= 0) killEnemy(e, p || G.players.get(e.last));
   return d;
 }
-function dotEnemy(e, amt) { e.hp -= amt; if (e.hp <= 0) killEnemy(e, G.players.get(e.last)); }
+/* schild (eindbaas Gorm): slaat schade eerst op het schild; kapot = even bedwelmd en kwetsbaar */
+function absorb(e, d) {
+  if (!(e.sh > 0)) return d;
+  const a = Math.min(e.sh, d); e.sh -= a; d -= a;
+  if (e.sh <= 0.01) { e.sh = 0; e.stun = Math.max(e.stun, 3); e.vuln = G.t + 6; emit('bmsg', { m: 'Het schild van ' + EN[e.t].n + ' is gebroken! Nu toeslaan!' }); emit('ring', { x: e.x, z: e.z, r: 6, c: 0x60b0ff, id: 0 }); }
+  return d;
+}
+function dotEnemy(e, amt) { amt = absorb(e, amt); e.hp -= amt; if (e.hp <= 0) killEnemy(e, G.players.get(e.last)); }
 function killEnemy(e, p) {
   if (e.dead) return; e.dead = true; G.enemies.delete(e.id);
   const T = EN[e.t], mult = e.el ? 5 : 1;
-  const gold = T.gold * (1 + .05 * G.wave) * (e.el ? 3 : 1) * (1 + G.bon.gold + G.grp.gold);
+  const rw = G.event ? EVENTS[G.event.id].rw : 1;
+  const gold = T.gold * (1 + .05 * G.wave) * (e.el ? 3 : 1) * (1 + G.bon.gold + G.grp.gold) * rw;
   G.gold += gold; G.kills++;
-  const xp = T.xp * (1 + .06 * G.wave) * (e.el ? 2.5 : 1);
+  const xp = T.xp * (1 + .06 * G.wave) * (e.el ? 2.5 : 1) * rw;
   G.players.forEach(q => {
     if (q.left) return; const own = q === p, share = own ? 1 : .25;
     q.xpRun += xp * share * (1 + (q.fx.xp || 0));
   });
   if (p) { p.kills++; const s = (SAL.kill + SAL.perWave * G.wave) * (T.boss ? SAL.boss : e.el ? SAL.elite : 1); p.sal += s; if (T.boss) p.sb++; else if (e.el) p.se++; else p.sk++; }
-  emit('kill', { id: e.id, t: e.t, x: e.x, z: e.z, el: e.el ? 1 : 0, g: Math.round(gold) });
+  emit('kill', { id: e.id, t: e.t, x: e.x, z: e.z, y: e.y || 0, el: e.el ? 1 : 0, g: Math.round(gold) });
 }
 
 /* ---------- golven ---------- */
@@ -860,7 +1034,7 @@ function planWave(w) {
   const n = nPlayers();
   let budget = (8 + 5.5 * w + .12 * w * w) * (1 + .7 * (n - 1)) * (1 + Math.min(avgLevel(), MAXLV) / 300);
   const list = [];
-  if (w % 5 === 0) { list.push(BOSSES[(w / 5 - 1) % 3]); budget *= .7; }
+  if (w % 5 === 0) { list.push(BOSSES[(w / 5 - 1) % BOSSES.length]); budget *= .7; }
   const types = Object.keys(EN).filter(k => !EN[k].boss && EN[k].from <= w);
   const tot = types.reduce((s, k) => s + EN[k].w, 0);
   while (budget > 0 && list.length < 900) {
@@ -878,20 +1052,38 @@ function planWave(w) {
 }
 function startWave() {
   G.wave++; G.reached = G.wave; G.phase = 'wave'; G.timer = 0;
-  const plan = planWave(G.wave), sides = [0, 1, 2, 3].sort(() => Math.random() - .5).slice(0, G.wave < 3 ? 1 : G.wave < 8 ? 2 : 3);
+  let evt = '';
+  if (G.mod && G.mod.ev) evt = G.mod.ev;
+  else if (G.wave >= 2 && Math.random() < (G.wave % 5 === 0 ? .3 : .55)) { const pool = EVIDS.filter(k => k !== G.lastEv); evt = pool[Math.floor(Math.random() * pool.length)]; }
+  G.event = evt ? { id: evt, wa: rnd(0, Math.PI * 2), nb: G.t + rnd(8, 13) } : null; G.lastEv = evt; G.lostStr = 0;
+  const plan = planWave(G.wave), sides = [0, 1, 2, 3].sort(() => Math.random() - .5).slice(0, Math.min(4, (G.wave < 3 ? 1 : G.wave < 8 ? 2 : 3) + (evt === 'flank' ? 1 : 0)));
   const dur = clamp(50 + G.wave * 3.5, 50, 150);
   G.spawn = { plan, i: 0, sides, next: G.t + 4, gap: Math.max(.12, dur / plan.length), done: false, started: G.t, total: plan.length };
   G.players.forEach(p => { p.ready = false; p.choices = null; });
-  emit('wave', { w: G.wave, n: plan.length, boss: G.wave % 5 === 0 ? 1 : 0, sides });
+  emit('wave', { w: G.wave, n: plan.length, boss: G.wave % 5 === 0 ? 1 : 0, sides, evt, wa: G.event ? r2(G.event.wa) : 0, bt: G.wave % 5 === 0 ? plan[0] : '' });
+}
+function mkEnemy(t, x, z, o) {
+  o = o || {}; const T = EN[t], w = G.wave, n = nPlayers(), em = G.event ? EVENTS[G.event.id] : null;
+  const el = o.el != null ? o.el : (!T.boss && w >= 6 && Math.random() < Math.min(.2, .04 + w * .004));
+  const hm = (1 + .09 * w) * (1 + .15 * (n - 1)) * (el ? 2.2 : 1) * ((em && em.hm) || 1);
+  const e = { id: nid(), t, x, z, y: T.fly ? 6 : 0, yaw: 0, hp: T.hp * hm, mhp: T.hp * hm, el, sc: el ? 1.25 : 1, dm: (1 + .035 * w) * (el ? 1.3 : 1) * ((em && em.dmm) || 1), cd: rnd(0, 1), atk: -9, stun: 0, slow: 0, slowF: 0, mark: 0, dots: [], age: 0, last: 0, tp: 0, stk: 0, lx: x, lz: z, dock: 0, nTgt: 0 };
+  if (T.fly) e.fy = 6;
+  if (T.shield) { e.shMax = T.shield * e.mhp; e.sh = e.shMax; }
+  if (T.boss) { e.nxt = G.t + 9; e.bph = 0; }
+  G.enemies.set(e.id, e); return e;
 }
 function spawnEnemy(t, side) {
-  const T = EN[t], w = G.wave, n = nPlayers();
   let x, z; const a = rnd(10, 54) * TILE, e0 = rnd(1.5, 5);
   if (side === 0) { x = a; z = e0; } else if (side === 1) { x = MAP * TILE - e0; z = a; } else if (side === 2) { x = a; z = MAP * TILE - e0; } else { x = e0; z = a; }
-  const el = !T.boss && w >= 6 && Math.random() < Math.min(.2, .04 + w * .004);
-  const hm = (1 + .09 * w) * (1 + .15 * (n - 1)) * (el ? 2.2 : 1);
-  const e = { id: nid(), t, x, z, y: 0, yaw: 0, hp: T.hp * hm, mhp: T.hp * hm, el, sc: el ? 1.25 : 1, dm: (1 + .035 * w) * (el ? 1.3 : 1), cd: rnd(0, 1), atk: -9, stun: 0, slow: 0, slowF: 0, mark: 0, dots: [], age: 0, last: 0, tp: 0, stk: 0, lx: x, lz: z, dock: 0, nTgt: 0 };
-  G.enemies.set(e.id, e);
+  mkEnemy(t, x, z);
+}
+/* oproepen rond een baas (versterking) */
+function summon(e, types, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, r = rnd(2.5, 5), x = clamp(e.x + Math.sin(a) * r, 2, MAP * TILE - 2), z = clamp(e.z + Math.cos(a) * r, 2, MAP * TILE - 2);
+    if (!ptCheckSolid(x, z)) mkEnemy(types[i % types.length], x, z, { el: false });
+  }
+  emit('ring', { x: e.x, z: e.z, r: 6, c: 0xb040ff, id: 0 });
 }
 
 /* ---------- vijand-AI ---------- */
@@ -911,7 +1103,7 @@ function nearestPlayer(x, z, maxd, needLos) {
 }
 function nearestStruct(x, z, maxd) {
   let best = null, bd = maxd * maxd;
-  WD.structs.forEach(s => { const T = ST[s.t]; if (T.trap) return; const d = d2(x, z, (s.x + T.w / 2) * TILE, (s.z + T.h / 2) * TILE); if (d < bd) { bd = d; best = s; } });
+  WD.structs.forEach(s => { const T = ST[s.t]; if (T.trap || T.moat) return; const d = d2(x, z, (s.x + T.w / 2) * TILE, (s.z + T.h / 2) * TILE); if (d < bd) { bd = d; best = s; } });
   return best;
 }
 function moveE(e, T, tx, tz, spd, dt) {
@@ -935,11 +1127,16 @@ function updEnemy(e, dt) {
   const T = EN[e.t]; e.age += dt; e.cd -= dt;
   for (let i = e.dots.length - 1; i >= 0; i--) { const d = e.dots[i]; if (d.t <= G.t) { e.dots.splice(i, 1); continue; } dotEnemy(e, d.dps * dt); if (e.dead) return; }
   if (e.stun > 0) { e.stun -= dt; return; }
-  let spd = T.spd * (1 - (e.slow > G.t ? e.slowF : 0)) * (T.boss ? 1 : 1);
+  e.inW = !T.fly && kindAt(Math.floor(e.x / TILE), Math.floor(e.z / TILE)) === 6;
+  let spd = T.spd * (1 - (e.slow > G.t ? e.slowF : 0)) * (e.inW ? .35 : 1);
+  if (T.boss) { bossAI(e, T, dt); if (e.rage) spd *= 1.3; if (e.chg > G.t) spd *= 2.2; }
+  if (e.fuse > 0) { e.fuse -= dt; e.atk = G.t; if (e.fuse <= 0) sapBlast(e); return; }
+  if (T.fly) { updFlyer(e, T, spd, dt); return; }
+  if (T.healer) healTick(e, dt);
   if (e.taunt > G.t && e.tauntP) { const p = G.players.get(e.tauntP); if (p && !p.down) { chasePlayer(e, T, p, spd, dt); return; } }
   const siege = T.sdm && !T.range && T.dmg === 0 && e.t !== 'toren';
   // vijanden die spelers aanvallen
-  if (!siege && e.t !== 'kata' && e.t !== 'toren') {
+  if (!siege && !T.healer && e.t !== 'kata' && e.t !== 'toren') {
     e.tp -= dt;
     if (e.tp <= 0) {
       e.tp = rnd(.3, .6);
@@ -964,9 +1161,62 @@ function updEnemy(e, dt) {
   }
   followFlow(e, T, spd, dt);
 }
+/* sappeur: steekt een lont aan bij een muur of speler en blaast zichzelf op; doden voor het zover is voorkomt dat */
+function sapLight(e) { if (!(e.fuse > 0)) { e.fuse = .9; emit('sfx', { n: 'fuse', x: e.x, z: e.z }); } }
+function sapBlast(e) {
+  const r = 3.8, dm = e.dm;
+  emit('boom', { x: e.x, y: 1, z: e.z, r, c: 0xff9a30, fire: 1 }); emit('sapblow', { x: e.x, z: e.z });
+  WD.structs.forEach(s => { const T = ST[s.t]; if (T.trap || T.moat) return; const cx = (s.x + T.w / 2) * TILE, cz = (s.z + T.h / 2) * TILE, d = dist(cx, cz, e.x, e.z); if (d < r + T.w * TILE / 2) hurtStruct(s, 320 * dm * (d < 2.6 ? 1 : .45)); });
+  G.players.forEach(p => { if (!p.down && !p.left && dist(p.x, p.z, e.x, e.z) < r && Math.abs(p.y - e.y) < 3) hurtP(p, 45 * dm, null); });
+  e.dead = true; G.enemies.delete(e.id);
+}
+/* vleermuis: duikt op een speler, bijt en trekt zich terug */
+function updFlyer(e, T, spd, dt) {
+  if (e.fy == null) e.fy = 6;
+  e.tp -= dt;
+  if (e.tp <= 0) { e.tp = .5; if (!(e.retreat > G.t)) { const p = nearestPlayer(e.x, e.z, 80, 0); e.tgtId = p ? p.id : 0; } }
+  const p = e.retreat > G.t ? null : (e.tgtId && G.players.get(e.tgtId));
+  let tx, tz, ty;
+  if (p && !p.down && !p.left) {
+    tx = p.x; tz = p.z; const dd = Math.hypot(tx - e.x, tz - e.z); ty = dd < 14 ? p.y + 1.3 : 6.5;
+    if (dd < T.reach + .6 && Math.abs(e.fy - (p.y + 1.3)) < 1.5 && e.cd <= 0) { e.cd = T.rate; e.atk = G.t; hurtP(p, T.dmg * e.dm, e); e.retreat = G.t + 1.6; emit('sfx', { n: 'ehit', x: e.x, z: e.z }); }
+  } else if (e.retreat > G.t) { tx = e.x + Math.sin(e.yaw) * 10; tz = e.z + Math.cos(e.yaw) * 10; ty = 8; }
+  else { const a = G.t * .35 + e.id; tx = (HX + 1) * TILE + Math.cos(a) * 18; tz = (HZ + 1) * TILE + Math.sin(a) * 18; ty = 8; }
+  const dx = tx - e.x, dz = tz - e.z, l = Math.hypot(dx, dz);
+  if (l > .3) { const st = Math.min(l, spd * dt); e.x = clamp(e.x + dx / l * st, 1, MAP * TILE - 1); e.z = clamp(e.z + dz / l * st, 1, MAP * TILE - 1); e.yaw = Math.atan2(dx, dz); e.vx = dx / l * spd; e.vz = dz / l * spd; e.mvT = G.t; }
+  e.fy += clamp(ty - e.fy, -4.5 * dt, 4.5 * dt); e.y = e.fy;
+}
+/* veldscheerder: geneest vijanden in de buurt en blijft achter de gevechtslinie */
+function healTick(e, dt) {
+  e.hl = (e.hl || 0) - dt; if (e.hl > 0) return; e.hl = 1.4; let n = 0;
+  enemyAround(e.x, e.z, 10, o => { if (o === e || o.dead || o.hp >= o.mhp || dist(o.x, o.z, e.x, e.z) > 10) return; o.hp = Math.min(o.mhp, o.hp + o.mhp * (EN[o.t].boss ? .02 : .08)); n++; });
+  if (n) { e.atk = G.t; emit('ehl', { x: e.x, z: e.z, r: 10 }); }
+}
+/* trucs van de eindbazen */
+function bossAI(e, T, dt) {
+  const f = e.hp / e.mhp, np = nPlayers();
+  if (e.t === 'boss1') {
+    if (!e.rage && f < .5) { e.rage = 1; emit('bmsg', { m: T.n + ' raast van woede!' }); emit('ring', { x: e.x, z: e.z, r: 8, c: 0xff3030, id: 0 }); }
+    if (G.t >= e.nxt) { e.nxt = G.t + (e.rage ? 11 : 16); summon(e, ['voet', 'voet', 'zwaar'], 3 + np); emit('bmsg', { m: T.n + ' roept versterking op!' }); }
+  } else if (e.t === 'boss2') {
+    if (G.t >= e.nxt) { e.nxt = G.t + 14; e.chg = G.t + 2.5; emit('bmsg', { m: T.n + ' stormt aan!' }); }
+  } else if (e.t === 'boss3') {
+    const th = [.66, .33][e.bph]; if (th != null && f < th) { e.bph++; summon(e, G.wave >= 7 ? ['boog', 'boog', 'sap'] : ['boog', 'voet'], 5 + np); emit('bmsg', { m: T.n + ' roept haar roversbende!' }); }
+  } else if (e.t === 'boss4') {
+    const th = [.66, .33][e.bph]; if (th != null && f < th) { e.bph++; e.sh = e.shMax * .8; emit('bmsg', { m: 'Het schild van ' + T.n + ' herstelt!' }); emit('ring', { x: e.x, z: e.z, r: 7, c: 0x60b0ff, id: 0 }); }
+    if (e.stompAt) { if (G.t >= e.stompAt) { e.stompAt = 0; stomp(e); } }
+    else if (G.t >= e.nxt) { e.nxt = G.t + (f < .5 ? 6 : 8.5); e.stompAt = G.t + 1.0; emit('quake', { x: e.x, z: e.z, r: 8, at: 1.0 }); }
+  }
+}
+function stomp(e) {
+  G.players.forEach(p => { if (!p.down && !p.left && p.y < 1.0 && dist(p.x, p.z, e.x, e.z) < 8) hurtP(p, 55 * e.dm, null); });
+  WD.structs.forEach(s => { const T = ST[s.t]; if (T.trap || T.moat) return; const cx = (s.x + T.w / 2) * TILE, cz = (s.z + T.h / 2) * TILE; if (dist(cx, cz, e.x, e.z) < 6 + T.w * TILE / 2) hurtStruct(s, 220 * e.dm); });
+  e.atk = G.t;
+}
 function chasePlayer(e, T, p, spd, dt) {
   const dd = Math.hypot(p.x - e.x, p.z - e.z);
   if (dd > T.reach + T.r * .6) moveE(e, T, p.x, p.z, spd, dt);
+  else if (T.sapper) { e.yaw = Math.atan2(p.x - e.x, p.z - e.z); sapLight(e); }
   else { e.yaw = Math.atan2(p.x - e.x, p.z - e.z); if (e.cd <= 0) { e.cd = T.rate; e.atk = G.t; hurtP(p, T.dmg * e.dm, e); emit('sfx', { n: 'ehit', x: e.x, z: e.z }); } }
 }
 function shootAt(e, T, p, spd, dt) {
@@ -991,7 +1241,7 @@ function followFlow(e, T, spd, dt) {
     const gap = Math.max(ex, ez, 0);
     if (gap <= T.r + T.reach * .5 + .3) {
       e.yaw = Math.atan2(cx - e.x, cz - e.z);
-      if (e.t === 'toren') towerDock(e, T, nx, dt); else structTarget(e, T, nx);
+      if (e.t === 'toren') towerDock(e, T, nx, dt); else if (T.sapper) sapLight(e); else if (T.healer) { /* blijft achter de gevechtslinie */ } else structTarget(e, T, nx);
       return;
     }
   }
@@ -1013,9 +1263,9 @@ function separate() {
   EGRID = new Map();
   G.enemies.forEach(e => { const k = cellK(e.x, e.z); const l = EGRID.get(k); if (l) l.push(e); else EGRID.set(k, [e]); });
   G.enemies.forEach(e => {
-    const T = EN[e.t], r = T.r * (e.sc || 1);
+    const T = EN[e.t], r = T.r * (e.sc || 1); if (T.fly) return;
     enemyAround(e.x, e.z, r + 1.8, o => {
-      if (o === e || o.id < e.id) return;
+      if (o === e || o.id < e.id || EN[o.t].fly) return;
       const dx = o.x - e.x, dz = o.z - e.z, md = r + EN[o.t].r * (o.sc || 1), dd = dx * dx + dz * dz;
       if (dd < md * md * .7 && dd > .0001) {
         const l = Math.sqrt(dd), push = (md * .85 - l) * .3, ux = dx / l, uz = dz / l, wa = T.big ? .25 : 1, wb = EN[o.t].big ? .25 : 1;
@@ -1041,7 +1291,7 @@ function explode(pr) {
   const own = G.players.get(pr.own);
   if (pr.hostile) {
     G.players.forEach(p => { if (!p.down && !p.left && dist(p.x, p.z, pr.x, pr.z) < r + .5 && Math.abs(p.y - pr.y) < 3) hurtP(p, pr.dmg * .6, null); });
-    if (pr.stone) WD.structs.forEach(s => { const T = ST[s.t]; if (T.trap) return; const cx = (s.x + T.w / 2) * TILE, cz = (s.z + T.h / 2) * TILE; if (dist(cx, cz, pr.x, pr.z) < r + T.w * TILE / 2) hurtStruct(s, pr.sdmg * (dist(cx, cz, pr.x, pr.z) < 2 ? 1 : .55)); });
+    if (pr.stone) WD.structs.forEach(s => { const T = ST[s.t]; if (T.trap || T.moat) return; const cx = (s.x + T.w / 2) * TILE, cz = (s.z + T.h / 2) * TILE; if (dist(cx, cz, pr.x, pr.z) < r + T.w * TILE / 2) hurtStruct(s, pr.sdmg * (dist(cx, cz, pr.x, pr.z) < 2 ? 1 : .55)); });
   } else {
     const list = []; enemyAround(pr.x, pr.z, r + 2, e => { if (!e.dead && dist(e.x, e.z, pr.x, pr.z) < r + EN[e.t].r) list.push(e); });
     list.forEach(e => { const f = 1 - dist(e.x, e.z, pr.x, pr.z) / (r + 1) * .4; dealEnemy(e, pr.dmg * f * (pr.aoeMul || .8), own, { noMark: 1, nocrit: 1, slow: pr.fslow, nofx: pr.nofx }); if (pr.fire && own && !e.dead) addDot(e, 'burn', pr.dmg * .35, 3); });
@@ -1051,6 +1301,7 @@ function updProj(dt) {
   G.proj.forEach(pr => {
     pr.life -= dt; if (pr.life <= 0) { G.proj.delete(pr.id); if (pr.aoe && (pr.stone || pr.endBoom)) explode(pr); return; }
     const ox = pr.x, oy = pr.y, oz = pr.z;
+    if (G.event && G.event.id === 'storm' && !pr.stone) { pr.vx += Math.cos(G.event.wa) * 7 * dt; pr.vz += Math.sin(G.event.wa) * 7 * dt; }
     pr.vy -= (pr.g || 0) * dt; pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
     if (pr.x < -5 || pr.z < -5 || pr.x > MAP * TILE + 5 || pr.z > MAP * TILE + 5) { G.proj.delete(pr.id); return; }
     if (pr.y <= 0.05) { G.proj.delete(pr.id); explode(pr); return; }
@@ -1072,7 +1323,7 @@ function updProj(dt) {
       if (hit && !pr.pierce) return;
       if (e.dead || (pr.hits && pr.hits.has(e.id))) return;
       const T = EN[e.t], rr = T.r * (e.sc || 1) + (pr.rad || .25);
-      if (d2(e.x, e.z, pr.x, pr.z) < rr * rr && pr.y > -.2 && pr.y < T.h * (e.sc || 1) + .3) {
+      const ey = e.y || 0; if (d2(e.x, e.z, pr.x, pr.z) < rr * rr && pr.y > ey - .2 && pr.y < ey + T.h * (e.sc || 1) + .3) {
         hit = e; if (!pr.hits) pr.hits = new Set(); pr.hits.add(e.id);
         dealEnemy(e, pr.dmg, own, { critb: pr.critb || 0, slow: pr.fslow, nofx: pr.nofx });
         emit('sfx', { n: 'hit', x: e.x, z: e.z });
@@ -1104,19 +1355,25 @@ function updZones(dt) {
 /* ---------- geschut en vallen ---------- */
 function updTurrets(dt) {
   G.enemies.forEach(e => { /* vallen */
-    if (e.dead) return; const k = ti(Math.floor(e.x / TILE), Math.floor(e.z / TILE));
-    if (WD.kind[k] === 5 && G.t > (e.spk || 0)) {
-      const s = WD.structs.get(WD.occ[k]); if (!s || s.ch <= 0) return;
-      e.spk = G.t + 1.2; s.ch--; dealEnemy(e, ST.piek.dmg * FXM[s.lv - 1] * (1 + G.grp.gun), null, { nofx: 1, nocrit: 1 });
-      emit('sfx', { n: 'spike', x: e.x, z: e.z }); emit('spike', { x: e.x, z: e.z });
-      if (s.ch <= 0) { WD.structs.delete(s.id); wdRebuild(); G.sv++; }
-    }
+    if (e.dead || EN[e.t].fly) return; const k = ti(Math.floor(e.x / TILE), Math.floor(e.z / TILE));
+    if (WD.kind[k] !== 5) return;
+    const s = WD.structs.get(WD.occ[k]); if (!s) return;
+    if (s.t === 'piek') {
+      if (G.t > (e.spk || 0) && s.ch > 0) {
+        e.spk = G.t + 1.2; s.ch--; dealEnemy(e, ST.piek.dmg * FXM[s.lv - 1] * (1 + G.grp.gun), null, { nofx: 1, nocrit: 1 });
+        emit('sfx', { n: 'spike', x: e.x, z: e.z }); emit('spike', { x: e.x, z: e.z });
+        if (s.ch <= 0) { WD.structs.delete(s.id); wdRebuild(); G.sv++; }
+      }
+    } else if (s.t === 'olie') {
+      e.slow = Math.max(e.slow, G.t + .5); e.slowF = Math.max(e.slowF || 0, .45); e.oil = G.t + 8;
+    } else if (s.t === 'vuur' && G.t > (s.cdw || 0) && s.ch > 0) fireTrap(s);
   });
+  towerTurrets(dt);
   WD.structs.forEach(s => {
     const T = ST[s.t]; if (!T.auto) return; s.cd -= dt; if (s.cd > 0) return;
     const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE, fx = FXM[s.lv - 1], gm = 1 + G.grp.gun, y0 = s.mnt ? WD.top[ti(s.x, s.z)] + 1.5 : 2.1;
     let best = null, bd = 1e9;
-    enemyAround(cx, cz, T.range, e => { if (e.dead) return; const d = d2(cx, cz, e.x, e.z); if (d < T.range * T.range && d < bd) { bd = d; best = e; } });
+    enemyAround(cx, cz, T.range, e => { if (e.dead || (e.y || 0) > 2.2) return; const d = d2(cx, cz, e.x, e.z); if (d < T.range * T.range && d < bd) { bd = d; best = e; } });
     if (!best) { s.cd = .25; return; }
     if (T.auto === 'ballista') {
       if (!arrowFree(cx, s.mnt ? y0 : 2, cz, best.x, 1, best.z)) { s.cd = .4; return; }
@@ -1127,9 +1384,72 @@ function updTurrets(dt) {
       emit('sfx', { n: 'bolt', x: cx, z: cz });
     } else if (T.auto === 'pek') {
       s.cd = T.rate; s.fired = G.t; emit('pour', { x: cx, z: cz });
-      enemyAround(cx, cz, T.range + 1, e => { if (e.dead || dist(e.x, e.z, cx, cz) > T.range) return; dealEnemy(e, T.dmg * fx * gm, null, { nofx: 1, nocrit: 1 }); if (!e.dead) addDot(e, 'burn', T.dmg * fx * gm * 1.2, 3); });
+      enemyAround(cx, cz, T.range + 1, e => { if (e.dead || (e.y || 0) > 3 || dist(e.x, e.z, cx, cz) > T.range) return; dealEnemy(e, T.dmg * fx * gm, null, { nofx: 1, nocrit: 1 }); if (!e.dead) addDot(e, 'burn', T.dmg * fx * gm * 1.2, 3); });
     }
   });
+}
+
+/* vuurval: ontploft, ontsteekt nabije oliepoelen */
+function fireTrap(s) {
+  const T = ST.vuur, cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE, fm = FXM[s.lv - 1] * (1 + G.grp.gun), r = 2.6; let oiled = 0;
+  s.cdw = G.t + 1.2; s.ch--;
+  emit('boom', { x: cx, y: .4, z: cz, r, c: 0xff7a20, fire: 1 });
+  enemyAround(cx, cz, r + 1, e => {
+    if (e.dead || EN[e.t].fly || dist(e.x, e.z, cx, cz) > r + EN[e.t].r) return;
+    const oil = e.oil > G.t; if (oil) oiled++;
+    dealEnemy(e, T.dmg * fm * (oil ? 2 : 1), null, { nofx: 1, nocrit: 1 }); if (!e.dead) addDot(e, 'burn', T.dmg * fm * (oil ? 2.5 : 1.2), 4);
+  });
+  let ign = 0;
+  WD.structs.forEach(o => {
+    if (!ST[o.t].oil || o.ch <= 0) return; const ox = (o.x + .5) * TILE, oz = (o.z + .5) * TILE; if (dist(ox, oz, cx, cz) > 9) return;
+    o.ch--; ign++; G.zones.push({ x: ox, z: oz, r: 2.0, end: G.t + 4.5, nt: 0, tick: .5, dmg: T.dmg * .3 * fm, own: 0, nofx: 1, nocrit: 1, flame: 1 }); emit('flame', { x: ox, z: oz, r: 2, dur: 4.5 });
+    if (o.ch <= 0) WD.structs.delete(o.id);
+  });
+  if (ign || oiled) emit('ignite', { x: cx, z: cz, n: ign + oiled });
+  if (s.ch <= 0) WD.structs.delete(s.id);
+  if (s.ch <= 0 || ign) { wdRebuild(); buildFlow(); G.sv++; }
+}
+/* torens met verbeteringen: pijlen, steunberen, vuurkorf */
+function towerTurrets(dt) {
+  WD.structs.forEach(s => {
+    if (s.t !== 'toren' || !s.sp || !s.sp.length) return;
+    const cx = (s.x + 1) * TILE, cz = (s.z + 1) * TILE, fx = FXM[s.lv - 1], gm = 1 + G.grp.gun, elite = s.sp.includes('elite');
+    if (s.sp.includes('boog') || elite) {
+      s.cd2 = (s.cd2 || 0) - dt;
+      if (s.cd2 <= 0) {
+        const rg = elite ? 38 : 30; let best = null, bd = rg * rg;
+        enemyAround(cx, cz, rg, e => { if (e.dead) return; const d = d2(cx, cz, e.x, e.z); if (d < bd) { bd = d; best = e; } });
+        if (!best) s.cd2 = .3;
+        else {
+          const y0 = ST.toren.ht + 1.6, ty = (best.y || 0) + .9; let ax = best.x, az = best.z;
+          if (G.t - (best.mvT || -9) < .3 && best.vx != null) { const t0 = Math.max(.15, Math.hypot(ax - cx, az - cz) / 55); ax = best.x + best.vx * t0; az = best.z + best.vz * t0; }
+          const dd = Math.hypot(ax - cx, az - cz), tt = Math.max(.15, dd / 55);
+          addProj({ kind: 'arrow', x: cx, y: y0, z: cz, vx: (ax - cx) / tt, vz: (az - cz) / tt, vy: (ty - y0) / tt + 4.5 * tt, g: 9, dmg: 24 * fx * gm * (elite ? 2.4 : 1), rad: .45, life: tt + .5, nofx: 1, own: 0, turret: s.id });
+          s.cd2 = (elite ? .7 : 1.15) / (1 + (fx - 1) * .3); emit('sfx', { n: 'bow', x: cx, z: cz });
+        }
+      }
+    }
+    if (s.sp.includes('vuur')) {
+      s.cd3 = (s.cd3 || 0) - dt;
+      if (s.cd3 <= 0) {
+        s.cd3 = 1.2; let n = 0;
+        enemyAround(cx, cz, 10, e => { if (e.dead || (e.y || 0) > 3 || dist(e.x, e.z, cx, cz) > 9) return; dealEnemy(e, 16 * fx * gm, null, { nofx: 1, nocrit: 1 }); if (!e.dead) addDot(e, 'burn', 30 * fx * gm, 3); n++; });
+        if (n) emit('ring', { x: cx, z: cz, r: 9, c: 0xff8a30, id: 0 });
+      }
+    }
+    if (s.sp.includes('steun')) {
+      s.cd4 = (s.cd4 || 0) - dt;
+      if (s.cd4 <= 0) { s.cd4 = 1; WD.structs.forEach(o => { const T = ST[o.t]; if (o === s || T.cat !== 'Verdediging' || T.moat || o.hp >= o.mhp || o.hp <= 0) return; if (dist((o.x + T.w / 2) * TILE, (o.z + T.h / 2) * TILE, cx, cz) < 10) o.hp = Math.min(o.mhp, o.hp + o.mhp * .012); }); }
+    }
+  });
+}
+/* bliksem bij een storm */
+function stormStrike() {
+  const list = []; WD.structs.forEach(o => { if (o.t !== 'hart' && !ST[o.t].moat && !ST[o.t].trap) list.push(o); });
+  const o = list.length ? list[Math.floor(Math.random() * list.length)] : null, T = o ? ST[o.t] : null;
+  const x = o ? (o.x + T.w / 2) * TILE : (HX + 1) * TILE + rnd(-14, 14), z = o ? (o.z + T.h / 2) * TILE : (HZ + 1) * TILE + rnd(-14, 14);
+  emit('strike', { x, z }); if (o) hurtStruct(o, 110 + 6 * G.wave);
+  G.players.forEach(p => { if (!p.down && !p.left && dist(p.x, p.z, x, z) < 2.5) hurtP(p, 40, null); });
 }
 
 /* ---------- spelers per tik ---------- */
@@ -1166,7 +1486,7 @@ function endWave() {
   });
   G.perkEnd = G.t + WAVE.perkTime;
   if (G.bon.reg || true) WD.structs.forEach(s => { if (s.t === 'kapel') s.hp = s.mhp; });
-  emit('wavedone', { w, bonus: Math.round(bonus + inc) });
+  emit('wavedone', { w, bonus: Math.round(bonus + inc), evt: G.event ? G.event.id : '', lost: G.lostStr | 0 }); G.event = null;
 }
 function endGame(why) {
   if (G.phase === 'over') return; G.phase = 'over'; G.over = { why, wave: G.reached, t: G.t };
@@ -1191,6 +1511,7 @@ function simTick(dt) {
     if (G.flowDirty && G.t - G.lastFlow > .4) { buildFlow(); G.flowDirty = false; G.lastFlow = G.t; }
     else if (G.t - G.lastFlow > 2.5) { buildFlow(); G.lastFlow = G.t; }
     updTurrets(dt);
+    if (G.event && G.event.id === 'storm' && G.t >= G.event.nb) { G.event.nb = G.t + rnd(7, 12); stormStrike(); }
     if (sp && sp.done && G.enemies.size === 0) endWave();
   }
   updProj(dt); updZones(dt); updPlayers(dt);
@@ -1223,9 +1544,13 @@ function buildOp(p, m) {
   const T = ST[s.t]; if (T.fixed && m.op !== 'rep') return 'Het hart kun je niet verkopen of verbeteren.';
   if (m.op === 'sell') { G.gold += sellValue(s); structTiles(s).forEach(c => { const g = WD.structs.get(WD.occ2[ti(c[0], c[1])]); if (g && g !== s) { G.gold += sellValue(g); WD.structs.delete(g.id); } }); WD.structs.delete(s.id); wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return ''; }
   if (m.op === 'up') {
-    if (s.lv >= 3) return 'Al op het hoogste niveau.'; if (T.stairs || T.trap || T.gate && false) return 'Dit kun je niet verbeteren.';
+    if (s.lv >= 3) return 'Al op het hoogste niveau.'; if (T.stairs || T.trap || T.moat) return 'Dit kun je niet verbeteren.';
     const c = Math.round(T.cost * UPM[s.lv]); if (G.gold < c) return 'Te weinig goud in de groepskas.';
-    G.gold -= c; const f = s.hp / s.mhp; s.lv++; s.mhp = Math.round(T.hp * HPM[s.lv - 1] * (1 + ((T.cat === 'Verdediging' && !T.stairs) ? G.grp.wall : 0))); s.hp = Math.min(s.mhp, Math.round(s.mhp * Math.max(f, .75))); if (T.trap) s.ch = T.charges;
+    const opts = s.t === 'toren' ? TSP_AT[s.lv + 1] : null;
+    if (opts && !opts.includes(m.sp)) return 'Kies eerst een verbetering voor deze toren.';
+    G.gold -= c; const f = s.hp / s.mhp; s.lv++; if (opts) s.sp.push(m.sp);
+    s.mhp = Math.round(T.hp * HPM[s.lv - 1] * (1 + ((T.cat === 'Verdediging' && !T.stairs) ? G.grp.wall : 0)) * (s.sp && s.sp.includes('steun') ? 1.5 : 1)); s.hp = Math.min(s.mhp, Math.round(s.mhp * Math.max(f, .75))); if (T.trap) s.ch = T.charges;
+    if (opts) emit('tspec', { id: s.id, sp: m.sp });
     recalcBonus(); G.sv++; return '';
   }
   if (m.op === 'rep') {
@@ -1436,7 +1761,7 @@ function mulHex(h, f) { const c = hexRGB(h); return [clamp(c[0] * f, 0, 1), clam
 function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 class GB {
-  constructor(seed) { this.P = []; this.N = []; this.C = []; this.I = []; this.n = 0; this.st = [{ x: 0, y: 0, z: 0, r: 0, s: 1, c: 1 }]; this.rand = seeded(seed || 1); this.tint = null; }
+  constructor(seed) { this.P = []; this.N = []; this.C = []; this.U = []; this.IK = [[], [], [], []]; this.n = 0; this.st = [{ x: 0, y: 0, z: 0, r: 0, s: 1, c: 1 }]; this.rand = seeded(seed || 1); this.tint = null; }
   top() { return this.st[this.st.length - 1]; }
   push(x, y, z, r, s) {
     const t = this.top(), cs = Math.cos(t.r), sn = Math.sin(t.r), k = t.s;
@@ -1445,16 +1770,21 @@ class GB {
   pop() { this.st.pop(); return this; }
   tv(x, y, z) { const t = this.top(), cs = Math.cos(t.r), sn = Math.sin(t.r); return [t.x + (x * cs + z * sn) * t.s, t.y + y * t.s, t.z + (-x * sn + z * cs) * t.s]; }
   tn(x, y, z) { const t = this.top(), cs = Math.cos(t.r), sn = Math.sin(t.r); return [x * cs + z * sn, y, -x * sn + z * cs]; }
-  col(h, j) { const f = 1 + (this.rand() - .5) * (j == null ? .1 : j); const c = mulHex(h, f); if (this.tint) { return [c[0] * this.tint[0], c[1] * this.tint[1], c[2] * this.tint[2]]; } return c; }
-  quad(a, b, c, d, nrm, col) {
-    const n = this.n, nn = this.tn(nrm[0], nrm[1], nrm[2]);
-    [a, b, c, d].forEach(v => { const w = this.tv(v[0], v[1], v[2]); this.P.push(w[0], w[1], w[2]); this.N.push(nn[0], nn[1], nn[2]); this.C.push(col[0], col[1], col[2]); });
-    this.I.push(n, n + 1, n + 2, n, n + 2, n + 3); this.n += 4;
+  col(h, j) { const f = 1 + (this.rand() - .5) * (j == null ? .1 : j); const c = mulHex(h, f); if (this.tint) { c[0] *= this.tint[0]; c[1] *= this.tint[1]; c[2] *= this.tint[2]; } c.k = MATKIND.get(h) || 0; return c; }
+  quad(a, b, c, d, nrm, col, cols) {
+    const n = this.n, nn = this.tn(nrm[0], nrm[1], nrm[2]), k = col.k || 0, ik = this.IK[k];
+    const ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]), top = ay > .6, side = ax > az, sc = k === 2 ? 1 / 1.5 : k === 3 ? 1 / 2 : 1 / 3;
+    [a, b, c, d].forEach((v, i) => {
+      const w = this.tv(v[0], v[1], v[2]), cc = cols ? cols[i] : col; this.P.push(w[0], w[1], w[2]); this.N.push(nn[0], nn[1], nn[2]); this.C.push(cc[0], cc[1], cc[2]);
+      this.U.push((top ? w[0] : side ? w[2] : w[0]) * sc, (top ? w[2] : w[1]) * sc);
+    });
+    ik.push(n, n + 1, n + 2, n, n + 2, n + 3); this.n += 4;
   }
   tri(a, b, c, nrm, col) {
-    const n = this.n, nn = this.tn(nrm[0], nrm[1], nrm[2]);
-    [a, b, c].forEach(v => { const w = this.tv(v[0], v[1], v[2]); this.P.push(w[0], w[1], w[2]); this.N.push(nn[0], nn[1], nn[2]); this.C.push(col[0], col[1], col[2]); });
-    this.I.push(n, n + 1, n + 2); this.n += 3;
+    const n = this.n, nn = this.tn(nrm[0], nrm[1], nrm[2]), k = col.k || 0;
+    const ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]), top = ay > .6, side = ax > az, sc = k === 2 ? 1 / 1.5 : k === 3 ? 1 / 2 : 1 / 3;
+    [a, b, c].forEach(v => { const w = this.tv(v[0], v[1], v[2]); this.P.push(w[0], w[1], w[2]); this.N.push(nn[0], nn[1], nn[2]); this.C.push(col[0], col[1], col[2]); this.U.push((top ? w[0] : side ? w[2] : w[0]) * sc, (top ? w[2] : w[1]) * sc); });
+    this.IK[k].push(n, n + 1, n + 2); this.n += 3;
   }
   /* kist met middelpunt (x,y,z) en afmetingen; geen onderkant */
   box(x, y, z, w, h, d, hex, j, noBottom) {
@@ -1468,14 +1798,15 @@ class GB {
     return this;
   }
   /* cilinder/kegel met onderkant op y */
-  cyl(x, y, z, r, h, hex, seg, rt) {
-    seg = seg || 8; rt = rt == null ? r : rt;
+  cyl(x, y, z, r, h, hex, seg, rt, dark) {
+    seg = seg || 8; rt = rt == null ? r : rt; dark = dark || 0;
     for (let i = 0; i < seg; i++) {
       const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2, am = (a0 + a1) / 2, c = this.col(hex, .08);
       const nx = Math.sin(am), nz = Math.cos(am), s = r - rt;
       const A = [x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], Bq = [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r];
       const Cq = [x + Math.sin(a1) * rt, y + h, z + Math.cos(a1) * rt], D = [x + Math.sin(a0) * rt, y + h, z + Math.cos(a0) * rt];
-      const ny = h > 0 ? s / h : 0; this.quad(A, D, Cq, Bq, [nx, ny, nz], c);
+      const ny = h > 0 ? s / h : 0, lo = dark ? [c[0] * (1 - dark), c[1] * (1 - dark), c[2] * (1 - dark)] : c; lo.k = c.k;
+      this.quad(A, D, Cq, Bq, [nx, ny, nz], c, dark ? [lo, c, c, lo] : null);
       if (rt > 0) this.tri([x, y + h, z], [x + Math.sin(a1) * rt, y + h, z + Math.cos(a1) * rt], [x + Math.sin(a0) * rt, y + h, z + Math.cos(a0) * rt], [0, 1, 0], c);
     }
     return this;
@@ -1491,13 +1822,17 @@ class GB {
   }
   geo() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
-    g.setIndex(this.I); g.computeBoundingSphere(); return g;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2));
+    const all = []; this.IK.forEach((a, k) => { if (!a.length) return; g.addGroup(all.length, a.length, k); for (let i = 0; i < a.length; i++) all.push(a[i]); });
+    g.setIndex(all); g.computeBoundingSphere(); return g;
   }
 }
 
 /* ---------- bouwwerken ---------- */
 const STONE = 0x8d8b86, STONE2 = 0xa89f88, STONE3 = 0x5b6270, WOOD = 0x7a5836, WOOD2 = 0x5a3d22, ROOF = 0x8a3b2c, THATCH = 0xb59a52;
+/* welke kleur hoort bij welke textuur: 1 = steenblokken, 2 = hout, 3 = dakpannen, rest = effen */
+const MATKIND = new Map([[STONE, 1], [STONE2, 1], [STONE3, 1], [0x74706a, 1], [0x6f6c66, 1], [0xd7d0c0, 1], [0x8a8a84, 1], [0x5a5750, 1], [0xaaaaaa, 1],
+  [WOOD, 2], [WOOD2, 2], [0x4a3b2c, 2], [THATCH, 2], [ROOF, 3], [0x5a6270, 3], [0x4a4a52, 3], [0xd04a3a, 3], [0x3a6ad0, 3]]);
 function levelTone(lv) { return lv === 1 ? 1 : lv === 2 ? 1.14 : .88; }
 function stoneCol(lv) { return lv === 1 ? STONE : lv === 2 ? STONE2 : STONE3; }
 function crenel(gb, x0, z0, x1, z1, y, h, hex, skip) {
@@ -1516,14 +1851,14 @@ function addStruct(gb, s, hpf) {
       const sol = (x, z) => { const k = kd(x, z); return k !== 0 && k !== 5; };
       const rz = (sol(tx, tz - 1) || sol(tx, tz + 1)) && !(sol(tx - 1, tz) || sol(tx + 1, tz));
       if (rz) gb.push(0, 0, 0, Math.PI / 2, 1);
-      for (let i = 0; i < 6; i++) gb.cyl(-1.25 + i * .5, 0, 0, .22, 2.2 + (i % 3) * .18, WOOD, 6, .12);
+      for (let i = 0; i < 6; i++) { const hh = 2.0 + (i % 3) * .2, px = -1.25 + i * .5; gb.cyl(px, 0, 0, .23, hh, WOOD, 6, .21, .25); gb.cyl(px, hh, 0, .21, .5, WOOD, 6, 0); }
       gb.box(0, .7, .22, 3, .14, .1, WOOD2, .1, true); gb.box(0, 1.6, .22, 3, .14, .1, WOOD2, .1, true);
       if (rz) gb.pop();
       break;
     }
     case 'muur': {
       const c = stoneCol(lv), w = 3, hh = 3.2;
-      gb.box(0, hh / 2, 0, w, hh, w, c, .06, true);
+      gb.box(0, hh / 2, 0, w, hh, w, c, .06, true); gb.box(0, .22, 0, w + .1, .44, w + .1, 0x6f6c66, .05, true);
       const sk = [kd(tx, tz - 1) === 2 || kd(tx, tz - 1) === 3, kd(tx + 1, tz) === 2 || kd(tx + 1, tz) === 3, kd(tx, tz + 1) === 2 || kd(tx, tz + 1) === 3, kd(tx - 1, tz) === 2 || kd(tx - 1, tz) === 3];
       if (hpf > .35) crenel(gb, -1.4, -1.4, 1.4, 1.4, hh, .75, c, sk);
       gb.box(0, hh + .02, 0, w - .05, .08, w - .05, 0x6f6c66, .06, true);
@@ -1534,9 +1869,15 @@ function addStruct(gb, s, hpf) {
       const c = stoneCol(lv);
       gb.box(0, 1.6, 0, 5.8, 3.2, 5.8, c, .06, true); gb.box(0, 3.25, 0, 6.1, .3, 6.1, mulHex(c, .8).length ? 0x74706a : c, .05, true);
       crenel(gb, -2.9, -2.9, 2.9, 2.9, 3.4, hpf > .35 ? 1.0 : .4, c);
-      [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]].forEach(p => gb.box(p[0], 4.3, p[1], .55, 1.9, .55, c, .06, true));
+      gb.box(0, .22, 0, 6.0, .44, 6.0, 0x6f6c66, .05, true); const rc = lv === 1 ? 0xb03030 : lv === 2 ? 0x3050b0 : 0xd0a020;
+      [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]].forEach(p => { gb.cyl(p[0], 3.4, p[1], .5, 2.0, c, 8, .5, .15); gb.cyl(p[0], 5.4, p[1], .72, 1.5, rc, 8, 0); });
       gb.cyl(0, 3.4, 0, .06, 3.6, WOOD2, 5); gb.box(.6, 6.4, 0, 1.1, .7, .05, lv === 1 ? 0xb03030 : lv === 2 ? 0x3050b0 : 0xd0a020, .02, true);
       gb.box(0, 2.0, 2.92, 1.0, 1.6, .1, WOOD2, .05, true);
+      const sp = s.sp || [];
+      if (sp.includes('steun')) [[-3.2, -1.3], [-3.2, 1.3], [3.2, -1.3], [3.2, 1.3], [-1.3, -3.2], [1.3, -3.2], [-1.3, 3.2], [1.3, 3.2]].forEach(q => { gb.box(q[0], 1.4, q[1], Math.abs(q[0]) > 3 ? .8 : 1.0, 2.8, Math.abs(q[1]) > 3 ? .8 : 1.0, 0x8a867e, .08, true); gb.box(q[0], 2.9, q[1], Math.abs(q[0]) > 3 ? 1.0 : 1.2, .3, Math.abs(q[1]) > 3 ? 1.0 : 1.2, 0x74706a, .05, true); });
+      if (sp.includes('boog')) [[-1.7, 3.0], [1.7, 3.0], [0, -3.0]].forEach(q => { gb.box(q[0], 3.95, q[1], .34, .6, .24, 0x3a5a8a, .05, true); gb.box(q[0], 4.4, q[1], .26, .26, .26, EN_COL.skin, .04, true); gb.cyl(q[0], 4.46, q[1], .2, .2, 0x8a8e96, 6, .15); gb.box(q[0] + .3, 4.1, q[1] + .1, .06, .8, .06, WOOD, 0, true); });
+      if (sp.includes('vuur')) { gb.cyl(0, 3.4, 0, .62, .55, 0x2a2a2e, 8, .8); gb.cyl(0, 3.95, 0, .72, .1, 0x4a4a52, 8, .72); gb.cyl(0, 4.0, 0, .55, .08, 0xff5a20, 8, .55); [[0, 0, .5], [.2, .1, .4], [-.2, -.1, .38]].forEach(f => gb.cyl(f[0], 4.05, f[1], .2, f[2] + .4, 0xffa030, 5, 0)); }
+      if (sp.includes('elite')) { gb.box(0, 3.15, 0, 6.2, .22, 6.2, 0xd0a020, .04, true); gb.box(.9, 8.2, 0, 1.5, 1.0, .05, 0xd0a020, .03, true); gb.box(.9, 8.2, .03, .5, .5, .03, 0x14110f, 0, true); }
       break;
     }
     case 'poort': {
@@ -1545,13 +1886,38 @@ function addStruct(gb, s, hpf) {
       gb.box(-1.15, 2.2, 0, .7, 4.4, 1.2, c, .06, true); gb.box(1.15, 2.2, 0, .7, 4.4, 1.2, c, .06, true);
       gb.box(0, 3.9, 0, 3, 1.0, 1.2, c, .06, true);
       if (hpf > .35) crenel(gb, -1.5, -.6, 1.5, .6, 4.4, .6, c);
-      gb.box(0, 4.6, 0, .05, .05, .05, c, 0, true);
+      gb.box(0, .2, 0, 3.2, .4, 1.3, 0x6f6c66, .05, true); [-1.15, 1.15].forEach(px => { gb.cyl(px, 4.4, 0, .05, 1.8, WOOD2, 4); gb.box(px + .35, 5.7, 0, .7, .45, .04, 0xb03030, 0, true); });
       break;
     }
     case 'trap': {
       const c = stoneCol(lv); gb.pop(); const yaw = [0, Math.PI / 2, Math.PI, -Math.PI / 2][s.rot]; gb.push(cx, 0, cz, yaw, 1);
       const n = 6; for (let i = 0; i < n; i++) { const hh = 3.2 * (i + 1) / n, z = -1.5 + (i + .5) * (3 / n); gb.box(0, hh / 2, z, 2.6, hh, 3 / n * 1.04, i % 2 ? c : STONE2, .06, true); }
       gb.box(-1.4, 1.2, 0, .12, 2.2, 3, WOOD, .08, true); gb.box(1.4, 1.2, 0, .12, 2.2, 3, WOOD, .08, true);
+      break;
+    }
+    case 'gracht': {
+      const nb = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(d => { const k = kd(tx + d[0], tz + d[1]); return k === 6 || (k === 4 && ST[(structAt(tx + d[0], tz + d[1]) || {}).t || 'x'] && ST[structAt(tx + d[0], tz + d[1]).t].bridge); });
+      gb.box(0, .01, 0, 3.0, .02, 3.0, 0x3a2e22, 0, true); gb.box(0, .075, 0, 2.96, .1, 2.96, 0x3478b8, .1, true);
+      [[0, -1.46, 3.0, .12], [1.46, 0, .12, 3.0], [0, 1.46, 3.0, .12], [-1.46, 0, .12, 3.0]].forEach((r, i) => { if (!nb[i]) gb.box(r[0], .14, r[1], r[2], .28, r[3], 0x6b5238, .1, true); });
+      gb.box(-.6, .13, .4, .9, .02, .16, 0x9ad0f2, 0, true); gb.box(.5, .13, -.5, .7, .02, .14, 0x9ad0f2, 0, true);
+      break;
+    }
+    case 'brug': {
+      gb.box(0, .01, 0, 3.0, .02, 3.0, 0x3a2e22, 0, true); gb.box(0, .075, 0, 2.96, .1, 2.96, 0x3478b8, .1, true);
+      if (s.ghost) { gb.box(0, .2, 0, 2.6, .12, 2.9, 0x8a6a42, .08, true); for (let i = 0; i < 5; i++) gb.box(0, .27, -1.2 + i * .6, 2.6, .02, .05, 0x4a3a28, 0, true); }
+      [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]].forEach(q => gb.cyl(q[0], 0, q[1], .12, 1.1, WOOD2, 5));
+      break;
+    }
+    case 'olie': {
+      const r = 1.05 + (s.ch | 0) * .12;
+      gb.cyl(0, .02, 0, r, .1, 0x17130f, 12, r * .96); gb.cyl(0, .12, 0, r * .78, .02, 0x2c261e, 12, r * .7); gb.box(-.3, .15, .3, .5, .01, .2, 0x6a6458, 0, true); gb.box(.4, .15, -.2, .3, .01, .14, 0x6a6458, 0, true);
+      gb.cyl(1.1, 0, -1.0, .24, .5, 0x6a4a2a, 8); gb.cyl(1.1, .4, -1.0, .26, .06, 0x3a2a1a, 8);
+      break;
+    }
+    case 'vuur': {
+      gb.cyl(0, 0, 0, .95, .12, 0x3a3a3e, 10, .95); gb.cyl(0, .12, 0, .62, .5, 0x2a2a2e, 10, .74); gb.cyl(0, .62, 0, .7, .08, 0x4a4a52, 10, .7); gb.cyl(0, .66, 0, .52, .08, (s.ch | 0) > 0 ? 0xff5a20 : 0x302a26, 10, .52);
+      if ((s.ch | 0) > 0) [[0, 0, .6], [.2, .12, .45], [-.18, -.12, .42]].forEach(f => gb.cyl(f[0], .72, f[1], .2, f[2], 0xffa030, 5, 0));
+      [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]].forEach(q => gb.cyl(q[0], 0, q[1], .08, .4, 0x2a2a2e, 4));
       break;
     }
     case 'ballista': {
@@ -1655,6 +2021,24 @@ function foeGeo(t) {
       [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(p => gb.cyl(p[0], 0, p[1], .55, .2, 0x3a2a1a, 8)); gb.box(0, 8.0, 0, .05, 1.2, .05, WOOD2, 0, true); gb.box(.4, 8.4, 0, .8, .5, .04, 0xb02828, 0, true);
       break;
     }
+    case 'sap': humanoid(gb, { body: 0x5a4630, hood: 0x3a2a1a, arm: 0x5a4630, legs: 0x2e2a2e }); gb.cyl(0, .85, -.38, .3, .62, 0x6a4a2a, 8); gb.cyl(0, 1.0, -.38, .32, .08, 0xa83228, 8); gb.cyl(0, 1.3, -.38, .32, .08, 0xa83228, 8); gb.box(0, 1.55, -.38, .06, .22, .06, 0xffb040, 0, true); gb.box(.34, 1.3, .18, .18, .18, .18, 0x2a2a2e, .05, true); break;
+    case 'vleer': {
+      gb.box(0, .55, 0, .46, .42, .8, 0x3a2a4a, .1, true); gb.box(0, .78, .46, .34, .3, .3, 0x4a3a5c, .08, true);
+      gb.tri([-.12, 1.0, .5], [-.04, 1.0, .5], [-.1, 1.32, .5], [0, 0, 1], [.28, .2, .36]); gb.tri([.04, 1.0, .5], [.12, 1.0, .5], [.1, 1.32, .5], [0, 0, 1], [.28, .2, .36]);
+      gb.box(-.09, .84, .64, .07, .07, .04, 0xff3030, 0, true); gb.box(.09, .84, .64, .07, .07, .04, 0xff3030, 0, true); gb.box(0, .66, .64, .12, .05, .04, 0xe8e0d0, 0, true);
+      [-1, 1].forEach(sg => { const w = c => [c[0] * sg, c[1], c[2]]; gb.tri(w([.2, .75, .25]), w([2.0, 1.1, 0]), w([.25, .75, -.35]), [0, 1, 0], [.34, .24, .44]); gb.tri(w([.25, .75, -.35]), w([2.0, 1.1, 0]), w([1.2, .55, -.8]), [0, 1, 0], [.3, .2, .4]); gb.tri(w([.25, .75, -.35]), w([1.2, .55, -.8]), w([.2, .5, -.6]), [0, 1, 0], [.3, .2, .4]);
+        gb.tri(w([.25, .75, -.35]), w([2.0, 1.1, 0]), w([.2, .75, .25]), [0, -1, 0], [.26, .18, .34]); gb.tri(w([1.2, .55, -.8]), w([2.0, 1.1, 0]), w([.25, .75, -.35]), [0, -1, 0], [.26, .18, .34]); gb.tri(w([.2, .5, -.6]), w([1.2, .55, -.8]), w([.25, .75, -.35]), [0, -1, 0], [.26, .18, .34]); });
+      break;
+    }
+    case 'heler': humanoid(gb, { body: 0xd6e6cc, legs: 0xb8c8b0, hood: 0xe8f0e0, arm: 0xd6e6cc }); gb.box(0, 1.15, .19, .26, .08, .02, 0x40b860, 0, true); gb.box(0, 1.15, .19, .08, .28, .02, 0x40b860, 0, true); gb.cyl(.62, 0, .1, .04, 2.2, WOOD, 4); gb.box(.62, 2.35, .1, .2, .26, .2, 0x80ff90, .04, true); gb.box(.62, 2.52, .1, .26, .05, .26, 0x8a6a3a, 0, true); break;
+    case 'boss4': {
+      humanoid(gb, { body: 0x77746c, legs: 0x5c5a54, arm: 0x8a867c, s: 2.0 });
+      gb.box(-1.0, 3.2, 0, .9, .8, .9, 0x6a675f, .12, true); gb.box(1.0, 3.2, 0, .9, .8, .9, 0x6a675f, .12, true); gb.box(0, 2.1, -.5, 1.0, 1.1, .5, 0x6a675f, .1, true);
+      gb.box(-.18, 3.5, .34, .16, .08, .06, 0x7ac8ff, 0, true); gb.box(.18, 3.5, .34, .16, .08, .06, 0x7ac8ff, 0, true);
+      for (let i = 0; i < 4; i++) gb.box(-.3 + i * .2, 3.88, 0, .14, .3 + (i % 2) * .15, .14, 0x8e8a80, .04, true);
+      gb.box(1.6, 1.9, .3, .5, 2.6, .5, 0x6a675f, .08, true); gb.box(1.6, 3.4, .3, .9, .7, .9, 0x7a766c, .1, true);
+      break;
+    }
     case 'boss1': humanoid(gb, { body: 0x24242a, legs: 0x1c1c20, helm: 0x2e2e34, arm: 0x34343a, s: 1.55 }); gb.box(-.28, 2.95, 0, .12, .6, .12, 0xe0d8c8, 0, true); gb.box(.28, 2.95, 0, .12, .6, .12, 0xe0d8c8, 0, true); gb.box(1.0, 1.9, .2, .14, 2.4, .14, 0x555555, 0, true); gb.box(1.0, 2.9, .2, .1, .9, 1.0, 0x9a9aa0, 0, true); gb.box(0, 2.2, -.4, 1.2, 1.4, .08, 0x8a1c1c, .05, true); break;
     case 'boss2': {
       gb.box(0, 1.3, 0, 3.2, .8, 6.4, WOOD2, .08, true); gb.roof(0, 2.7, 0, 3.6, 5.2, 1.6, 0x3a3a40, .2); gb.box(0, 2.0, 0, 3.4, 1.4, 5.4, 0x4a3a2a, .08, true);
@@ -1686,7 +2070,7 @@ function playerGeo(cls) {
 
 /* ---------- wapens in first-person ---------- */
 function weaponModel(cls) {
-  const g = new THREE.Group(), mk = (gb, name) => { const m = new THREE.Mesh(gb.geo(), WMAT); m.name = name; g.add(m); return m; };
+  const g = new THREE.Group(), mk = (gb, name) => { const m = new THREE.Mesh(gb.geo(), VMMAT); m.name = name; g.add(m); return m; };
   const hand = (gb, x, y, z) => gb.box(x, y, z, .11, .11, .16, 0xd9ac86, .04, true);
   if (cls === 'ridder') {
     // zwaard wijst van de hand weg naar voren (-z): greep, kruisstuk, lemmet, punt
@@ -1721,72 +2105,207 @@ function weaponModel(cls) {
   return g;
 }
 const WMAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+const VMMAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xb4b4b4 });   // wapen in beeld: iets minder fel verlicht
+
+/* ---------- procedurele texturen (klein en eenmalig getekend) ---------- */
+function texCanvas(sz, fn) { const c = document.createElement('canvas'); c.width = c.height = sz; fn(c.getContext('2d'), sz); return c; }
+function mkTex(cv, rep) { const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 1; if (rep) t.repeat.set(rep, rep); return t; }
+function speckle(x, sz, n, a0, a1, light) { const R = seeded(sz * 7 + n); for (let i = 0; i < n; i++) { const g = light ? 255 : 0, a = a0 + R() * (a1 - a0); x.fillStyle = 'rgba(' + g + ',' + g + ',' + g + ',' + a.toFixed(3) + ')'; const w = 1 + R() * 3; x.fillRect(R() * sz, R() * sz, w, w); } }
+const TEXGEN = {
+  stone() { return texCanvas(256, (x, sz) => {
+    const R = seeded(3); x.fillStyle = '#6d6a64'; x.fillRect(0, 0, sz, sz);
+    const rows = 6, rh = sz / rows;
+    for (let r = 0; r < rows; r++) {
+      let px = -R() * 60; while (px < sz) {
+        const bw = 62 + R() * 70, v = 196 + Math.floor(R() * 46), tone = (R() - .5) * 10;
+        x.fillStyle = 'rgb(' + (v + tone) + ',' + (v + tone * .6) + ',' + (v - tone * .4) + ')'; x.fillRect(px + 2, r * rh + 2, bw - 3, rh - 3);
+        x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(px + 2, r * rh + 2, bw - 3, 2); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(px + 2, r * rh + rh - 4, bw - 3, 2);
+        // blokken doorlopen over de rand: teken ook een kopie aan de andere kant
+        if (px + bw > sz) { x.fillStyle = 'rgb(' + (v + tone) + ',' + (v + tone * .6) + ',' + (v - tone * .4) + ')'; x.fillRect(px - sz + 2, r * rh + 2, bw - 3, rh - 3); }
+        px += bw;
+      }
+    }
+    speckle(x, sz, 900, .03, .12, false); speckle(x, sz, 500, .04, .12, true);
+  }); },
+  wood() { return texCanvas(128, (x, sz) => {
+    const R = seeded(8); x.fillStyle = '#b8b0a0'; x.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 8; i++) { const v = 205 + Math.floor(R() * 40); x.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 18) + ')'; x.fillRect(i * 16 + 1, 0, 14, sz); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(i * 16, 0, 2, sz); }
+    for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(60,35,10,' + (.08 + R() * .1).toFixed(2) + ')'; x.fillRect(R() * sz, R() * sz, 1, 6 + R() * 24); }
+  }); },
+  roof() { return texCanvas(128, (x, sz) => {
+    const R = seeded(12); x.fillStyle = '#7a756e'; x.fillRect(0, 0, sz, sz);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const v = 205 + Math.floor(R() * 40), ox = (r % 2) * 8; x.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 6) + ')'; x.fillRect(c * 16 + ox + 1, r * 16 + 1, 14, 13); x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(c * 16 + ox + 1, r * 16 + 12, 14, 2); if (c === 0 && ox) { x.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 6) + ')'; x.fillRect(sz - 8 + 1, r * 16 + 1, 7, 13); } }
+  }); },
+  grass() { return texCanvas(256, (x, sz) => {
+    const R = seeded(21); x.fillStyle = '#d7e0c8'; x.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 70; i++) { const cx = R() * sz, cy = R() * sz, r = 10 + R() * 34, v = R() < .5 ? 255 : 190; x.fillStyle = 'rgba(' + v + ',' + v + ',' + (v - 25) + ',.07)'; for (const ox of [-sz, 0, sz]) for (const oy of [-sz, 0, sz]) { x.beginPath(); x.arc(cx + ox, cy + oy, r, 0, 7); x.fill(); } }
+    for (let i = 0; i < 2600; i++) { const v = R() < .5 ? 40 : 255, a = .05 + R() * .1; x.fillStyle = 'rgba(' + v + ',' + (v < 100 ? 80 : 255) + ',' + (v < 100 ? 20 : 120) + ',' + a.toFixed(2) + ')'; x.fillRect(R() * sz, R() * sz, 1 + R() * 1.5, 2 + R() * 4); }
+  }); },
+  cobble() { return texCanvas(256, (x, sz) => {
+    const R = seeded(5); x.fillStyle = '#5c564c'; x.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 150; i++) { const cx = (i % 12 + .5 + (Math.floor(i / 12) % 2) * .5) * sz / 12 + (R() - .5) * 4, cy = (Math.floor(i / 12) + .5) * sz / 12.5 + (R() - .5) * 4, v = 150 + Math.floor(R() * 60); x.fillStyle = 'rgb(' + (v + 8) + ',' + v + ',' + (v - 14) + ')'; x.beginPath(); x.ellipse(cx, cy, 8 + R() * 3, 7 + R() * 2.5, R(), 0, 7); x.fill(); }
+    speckle(x, sz, 700, .03, .1, false);
+  }); }
+};
+let SMATS = null, TEXS = null;
+function gfxTex() {
+  if (TEXS) return TEXS; TEXS = { stone: mkTex(TEXGEN.stone()), wood: mkTex(TEXGEN.wood()), roof: mkTex(TEXGEN.roof()), grass: mkTex(TEXGEN.grass()), cobble: mkTex(TEXGEN.cobble()) };
+  return TEXS;
+}
+/* materiaal per soort: 0 effen, 1 steen, 2 hout, 3 dakpannen */
+function sMats() {
+  if (SMATS) return SMATS; const T = gfxTex();
+  SMATS = [WMAT, new THREE.MeshLambertMaterial({ vertexColors: true, map: T.stone }), new THREE.MeshLambertMaterial({ vertexColors: true, map: T.wood }), new THREE.MeshLambertMaterial({ vertexColors: true, map: T.roof })];
+  return SMATS;
+}
+/* mesh van een GB; met schaduwen als de kwaliteit dat toelaat */
+function gbMesh(gb, cast, recv) { const m = new THREE.Mesh(gb.geo(), sMats()); m.castShadow = !!cast; m.receiveShadow = recv !== false; return m; }
 
 /* ===== 3D-weergave ===== */
 const VW = {
   ren: null, scene: null, cam: null, hemi: null, sun: null, castle: null, gates: null, ents: new Map(), pls: new Map(), prs: new Map(), gold: null, ghost: null, grid: null, sel: null, rangeRing: null,
   bc: { tx: HX * TILE + 3, tz: (HZ + 2) * TILE, dist: 60, yaw: 0, pitch: 1.0 }, mood: 0, castleKey: '', lastBuild: 0, size: [1, 1], q: 1, shake: 0, t: 0, nameTex: new Map()
 };
-const SKY_DAY = [0x9fc9ee, 0x6ea0cf], SKY_DUSK = [0x7a86a6, 0x4a5578];
+const SKY_DAY = [0x9fc9ee, 0x5f93cf], SKY_DUSK = [0x7a86a6, 0x3e4a74];
+const CX0 = MAP * TILE / 2;           // middelpunt van de kaart
+function gfxLevel() { let c = false; try { c = window.matchMedia && matchMedia('(pointer:coarse)').matches; } catch (e) { /* negeren */ } return typeof OPT !== 'undefined' && OPT.gfx != null ? OPT.gfx : (c ? 1 : 2); }
 
 function initView(canvas) {
   const ren = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, VW.q === 2 ? 1.5 : 1));
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fc9ee); sc.fog = new THREE.Fog(0x9fc9ee, 90, 260);
-  const cam = new THREE.PerspectiveCamera(75, 1, .1, 400); cam.rotation.order = 'YXZ'; sc.add(cam);
-  const hemi = new THREE.HemisphereLight(0xdde8ff, 0x6a7a48, 1.0); sc.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0d0, .9); sun.position.set(60, 100, 40); sc.add(sun);
+  ren.shadowMap.autoUpdate = false;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fc9ee); sc.fog = new THREE.Fog(0x9fc9ee, 130, 400);
+  const cam = new THREE.PerspectiveCamera(75, 1, .1, 620); cam.rotation.order = 'YXZ'; sc.add(cam);
+  const hemi = new THREE.HemisphereLight(0xe2ecff, 0x7a8456, .82); sc.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff0d0, .8); sun.position.set(CX0 + 75, 115, CX0 + 50); sun.target.position.set(CX0, 0, CX0); sc.add(sun); sc.add(sun.target);
+  const sh = sun.shadow.camera; sh.left = -108; sh.right = 108; sh.top = 108; sh.bottom = -108; sh.near = 20; sh.far = 320; sun.shadow.bias = -.0006; sun.shadow.normalBias = .12;
   Object.assign(VW, { ren, scene: sc, cam, hemi, sun });
-  buildTerrain(); buildGhostAssets(); initFx();
+  buildSky(); buildTerrain(); buildGhostAssets(); initFx(); buildBlobs();
+  applyGfx(gfxLevel());
   window.addEventListener('resize', resizeView); resizeView();
+}
+/* grafische kwaliteit: 0 laag (geen schaduw), 1 middel (harde schaduwrand, goedkoop), 2 hoog (zachte schaduwrand) */
+function applyGfx(q) {
+  VW.q = q; const r = VW.ren, sun = VW.sun, on = q > 0;
+  r.shadowMap.enabled = on; r.shadowMap.type = q === 2 ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap; sun.castShadow = on;
+  const ms = 2048; const T = gfxTex(); for (const k in T) { if (T[k].anisotropy !== (q === 2 ? 2 : 1)) { T[k].anisotropy = q === 2 ? 2 : 1; T[k].needsUpdate = true; } }
+  if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, q === 2 ? 1.5 : 1));
+  VW.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+  r.shadowMap.needsUpdate = true; if (VW.size) resizeView();
 }
 function resizeView() {
   const w = window.innerWidth, hh = window.innerHeight; VW.ren.setSize(w, hh, false); VW.cam.aspect = w / hh; VW.cam.updateProjectionMatrix(); VW.size = [w, hh];
 }
 
+/* ---------- hemel: kleurverloop, wolken, verre heuvels ---------- */
+function buildSky() {
+  const g = new THREE.SphereGeometry(520, 18, 10), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  VW.dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); VW.dome.renderOrder = -10; VW.dome.frustumCulled = false; VW.scene.add(VW.dome);
+  // wolken: vlakke bolletjes
+  const cg = new GB(41), R = seeded(17);
+  for (let i = 0; i < 16; i++) {
+    const a = R() * Math.PI * 2, d = 140 + R() * 280, x = Math.sin(a) * d, z = Math.cos(a) * d, y = 95 + R() * 45, sz = 16 + R() * 20;
+    for (let k = 0; k < 4; k++) cg.cyl(x + (R() - .5) * sz * 1.5, y + (R() - .5) * 3, z + (R() - .5) * sz, sz * (.45 + R() * .35), 3 + R() * 3, 0xffffff, 7, .6, 0);
+  }
+  VW.cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: .92 });
+  VW.clouds = new THREE.Mesh(cg.geo(), VW.cloudMat); VW.clouds.frustumCulled = false; VW.scene.add(VW.clouds);
+  // verre heuvels
+  const hg = new GB(53), H = seeded(9);
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2 + H() * .2, d = 330 + H() * 80, r = 55 + H() * 60; hg.cyl(CX0 + Math.sin(a) * d, -4, CX0 + Math.cos(a) * d, r, 28 + H() * 38, H() < .5 ? 0x5b8a4c : 0x4f7d49, 9, r * .22, .15); }
+  VW.hills = new THREE.Mesh(hg.geo(), WMAT); VW.scene.add(VW.hills);
+  setSkyColors(0);
+}
+function setSkyColors(m, ek) {
+  const top = new THREE.Color(SKY_DAY[1]).lerp(new THREE.Color(SKY_DUSK[1]), m), hor = new THREE.Color(SKY_DAY[0]).lerp(new THREE.Color(SKY_DUSK[0]), m);
+  let dk = 0; if (ek) ['nacht', 'storm', 'maan'].forEach(id => { const k = ek[id] || 0; if (k > .004) { top.lerp(new THREE.Color(EVSKY[id][1]), k * .92); hor.lerp(new THREE.Color(EVSKY[id][0]), k * .92); dk = Math.max(dk, k * (id === 'nacht' ? 1 : id === 'storm' ? .6 : .5)); } });
+  const mid = hor.clone().lerp(top, .5);
+  const pos = VW.dome.geometry.attributes.position, col = VW.dome.geometry.attributes.color;
+  for (let i = 0; i < pos.count; i++) { const h = Math.max(0, pos.getY(i) / 520), c = h < .02 ? hor : h < .3 ? hor.clone().lerp(mid, h / .3) : mid.clone().lerp(top, Math.min(1, (h - .3) / .6)); col.setXYZ(i, c.r, c.g, c.b); }
+  col.needsUpdate = true; VW.cloudMat.color.setHex(0xffffff).lerp(new THREE.Color(0x8e92b4), m).lerp(new THREE.Color(0x30343e), dk);
+}
+function updSky(dt) {
+  VW.dome.position.copy(VW.cam.position); VW.clouds.position.set(VW.cam.position.x, 0, VW.cam.position.z); VW.clouds.rotation.y += dt * .004;
+}
+
 /* ---------- terrein ---------- */
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  return lerp(lerp(h(xi, zi), h(xi + 1, zi), u), lerp(h(xi, zi + 1), h(xi + 1, zi + 1), u), v);
+}
 function buildTerrain() {
-  const sz = MAP * TILE, g = new THREE.PlaneGeometry(sz + 300, sz + 300, 1, 1); g.rotateX(-Math.PI / 2); g.translate(sz / 2, 0, sz / 2);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x6e9a4a })); VW.scene.add(m);
-  // gras- en grondvlakken
-  const gb = new GB(77); const R = seeded(5);
-  for (let i = 0; i < MAP; i++) for (let j = 0; j < MAP; j++) {
-    const inb = inBuild(i, j), f = R(); let c = inb ? (f < .5 ? 0x7aa656 : 0x739f50) : (f < .5 ? 0x628e42 : 0x5a8540);
-    if ((i + j) % 2 && inb) c = 0x6f9a4c;
-    gb.quad([i * TILE, .01, j * TILE], [i * TILE, .01, (j + 1) * TILE], [(i + 1) * TILE, .01, (j + 1) * TILE], [(i + 1) * TILE, .01, j * TILE], [0, 1, 0], hexRGB(c));
+  const T = gfxTex(), sz = MAP * TILE, W = sz + 120, N = Math.round(W / TILE);
+  // verre grond (vlak) en bespeelde grond (met kleurvlekken)
+  // vlakke verre grond als lijst rond de bespeelde grond (geen dubbele tekenkosten)
+  const OW = 2600, og = new THREE.BufferGeometry(), hw = W / 2, ow = OW / 2, ring = [[-ow, -ow, ow, -hw], [-ow, hw, ow, ow], [-ow, -hw, -hw, hw], [hw, -hw, ow, hw]], op = [], ouv = [], oi = [];
+  ring.forEach((r, k) => { const [x0, z0, x1, z1] = r; op.push(x0, -.04, z0, x1, -.04, z0, x1, -.04, z1, x0, -.04, z1); [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(q => ouv.push(q[0] / 12, q[1] / 12)); oi.push(k * 4, k * 4 + 2, k * 4 + 1, k * 4, k * 4 + 3, k * 4 + 2); });
+  og.setAttribute('position', new THREE.Float32BufferAttribute(op, 3)); og.setAttribute('uv', new THREE.Float32BufferAttribute(ouv, 2)); og.setIndex(oi); og.computeVertexNormals(); og.translate(CX0, 0, CX0);
+  VW.outer = new THREE.Mesh(og, new THREE.MeshLambertMaterial({ color: 0x53763a, map: T.grass })); VW.scene.add(VW.outer);
+  const g = new THREE.PlaneGeometry(W, W, N, N); g.rotateX(-Math.PI / 2); g.translate(CX0, 0, CX0);
+  const ps = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(ps.count * 3), base = new THREE.Color(0x53763a), light = new THREE.Color(0x68903f), dry = new THREE.Color(0x84904c), dark = new THREE.Color(0x436a30), tmp = new THREE.Color();
+  for (let i = 0; i < ps.count; i++) {
+    const x = ps.getX(i), z = ps.getZ(i), tx = x / TILE, tz = z / TILE, n1 = vnoise(x * .045, z * .045), n2 = vnoise(x * .13 + 40, z * .13 + 9), n3 = vnoise(x * .02 + 7, z * .02 + 3);
+    const inb = Math.max(0, Math.min(1, Math.min(tx - B0 + 1.5, B1 - tx + 1.5, tz - B0 + 1.5, B1 - tz + 1.5) / 3)), edge = Math.min(1, Math.min(x + W / 2 - CX0, CX0 + W / 2 - x, z + W / 2 - CX0, CX0 + W / 2 - z) / 18);
+    tmp.copy(base).lerp(light, inb * .8 + (n1 - .5) * .5).lerp(n2 > .62 ? dry : dark, Math.abs(n2 - .5) * .9 * (1 - inb * .6)).lerp(base, Math.max(0, 1 - edge)).multiplyScalar(.9 + n3 * .22);
+    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b; uv.setXY(i, x / 12, z / 12);
   }
-  VW.scene.add(new THREE.Mesh(gb.geo(), WMAT));
-  // bomen en rotsen buiten de bouwzone
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const ground = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: T.grass })); ground.receiveShadow = true; VW.ground = ground; VW.scene.add(ground);
+  // kasseien rond het hart
+  const hx = (HX + 1) * TILE, hz = (HZ + 1) * TILE;
+  const dg = new THREE.CircleGeometry(12.5, 28); dg.rotateX(-Math.PI / 2); dg.translate(hx, .02, hz); const du = dg.attributes.uv; for (let i = 0; i < du.count; i++) du.setXY(i, du.getX(i) * 25 / 6, du.getY(i) * 25 / 6);
+  const dirt = new THREE.Mesh(dg, new THREE.MeshLambertMaterial({ color: 0xb09a74, map: T.cobble })); dirt.receiveShadow = true; VW.plaza = dirt; VW.scene.add(dirt);
+  // bomen, struiken en rotsen
   const tg = new GB(91), r2 = seeded(11);
-  for (let n = 0; n < 420; n++) {
-    const x = r2() * (sz + 160) - 80, z = r2() * (sz + 160) - 80, tx = x / TILE, tz = z / TILE;
+  const pine = (x, z, s) => { tg.cyl(x, 0, z, .3 * s, 1.8 * s, 0x5a3d22, 5, .2 * s, .2); const c = r2() < .5 ? 0x2b6a3a : 0x32763f; tg.cyl(x, 1.1 * s, z, 1.9 * s, 2.3 * s, c, 7, .35 * s, .35); tg.cyl(x, 2.7 * s, z, 1.5 * s, 2.1 * s, c, 7, .3 * s, .3); tg.cyl(x, 4.1 * s, z, 1.0 * s, 2.0 * s, 0x3b8a47, 7, 0, .25); };
+  const leaf = (x, z, s) => { tg.cyl(x, 0, z, .36 * s, 2.3 * s, 0x6a4a2c, 5, .26 * s, .2); const c = r2() < .5 ? 0x4c8c3c : 0x5a9a44; tg.cyl(x, 1.6 * s, z, 2.1 * s, 2.0 * s, c, 8, 1.7 * s, .3); tg.cyl(x, 3.5 * s, z, 1.7 * s, 1.4 * s, mulHexI(c, 1.1), 8, .6 * s, .1); };
+  const bush = (x, z, s) => tg.cyl(x, 0, z, 1.1 * s, .9 * s, r2() < .5 ? 0x3f7a35 : 0x4a8a3c, 6, .55 * s, .25);
+  const rock = (x, z, s) => { tg.cyl(x, 0, z, 1.3 * s, .9 * s, r2() < .5 ? 0x8c8c86 : 0x7d7d78, 5, .6 * s, .2); if (r2() < .5) tg.cyl(x + 1.2 * s, 0, z + .5 * s, .7 * s, .55 * s, 0x8c8c86, 5, .4 * s, .2); };
+  for (let n = 0; n < 640; n++) {
+    const x = r2() * (sz + 260) - 130, z = r2() * (sz + 260) - 130, tx = x / TILE, tz = z / TILE;
     if (tx > B0 - 3 && tx < B1 + 3 && tz > B0 - 3 && tz < B1 + 3) continue; if (tx > 2 && tx < MAP - 2 && tz > 2 && tz < MAP - 2 && r2() < .55) continue;
-    const s = .8 + r2() * 1.1;
-    if (r2() < .8) { tg.cyl(x, 0, z, .35 * s, 2.0 * s, 0x5a3d22, 5); tg.cyl(x, 1.4 * s, z, 1.7 * s, 3.2 * s, r2() < .5 ? 0x2f6a35 : 0x387a3c, 6, 0); tg.cyl(x, 3.0 * s, z, 1.2 * s, 2.4 * s, 0x3a8442, 6, 0); }
-    else tg.box(x, .5 * s, z, 1.6 * s, 1.0 * s, 1.3 * s, 0x8a8a84, .15, true);
+    const s = .8 + r2() * 1.1, k = r2(); if (k < .5) pine(x, z, s); else if (k < .75) leaf(x, z, s); else if (k < .9) bush(x, z, s * .9); else rock(x, z, s);
   }
-  VW.scene.add(new THREE.Mesh(tg.geo(), WMAT));
+  // bosjes en rotsen vlak buiten de bouwzone
+  for (let n = 0; n < 150; n++) { const a = r2() * 4, t = r2() * (B1 - B0 + 8) + B0 - 4, off = (r2() * 3 + 1.5); let tx, tz; if (a < 1) { tx = t; tz = B0 - off; } else if (a < 2) { tx = t; tz = B1 + off; } else if (a < 3) { tx = B0 - off; tz = t; } else { tx = B1 + off; tz = t; } const x = tx * TILE, z = tz * TILE, k = r2(); if (k < .5) bush(x, z, .7 + r2() * .6); else if (k < .8) rock(x, z, .5 + r2() * .6); else leaf(x, z, .7 + r2() * .5); }
+  VW.trees = gbMesh(tg, true, true); VW.scene.add(VW.trees);
   // raster voor het bouwscherm
   const pts = []; for (let i = B0; i <= B1; i++) { pts.push(i * TILE, .05, B0 * TILE, i * TILE, .05, B1 * TILE, B0 * TILE, .05, i * TILE, B1 * TILE, .05, i * TILE); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   VW.grid = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16 })); VW.grid.visible = false; VW.scene.add(VW.grid);
   // spawnrichtingen: vlaggen aan de rand
   const fg = new GB(3); for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const t = (i + 1) / 7 * sz; const p = k === 0 ? [t, 1] : k === 1 ? [sz - 1, t] : k === 2 ? [t, sz - 1] : [1, t]; fg.cyl(p[0], 0, p[1], .08, 3, 0x4a3a2a, 4); fg.box(p[0] + .5, 2.6, p[1], 1, .6, .05, 0x8a2020, 0, true); }
-  VW.scene.add(new THREE.Mesh(fg.geo(), WMAT));
+  VW.scene.add(gbMesh(fg, false, false));
+}
+function mulHexI(c, f) { return (clamp(Math.round(((c >> 16) & 255) * f), 0, 255) << 16) | (clamp(Math.round(((c >> 8) & 255) * f), 0, 255) << 8) | clamp(Math.round((c & 255) * f), 0, 255); }
+
+/* ---------- zachte schaduwvlekken onder vijanden en spelers ---------- */
+function buildBlobs() {
+  const g = new THREE.CircleGeometry(1, 10); g.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshBasicMaterial({ color: 0x0a1a05, transparent: true, opacity: .34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  VW.blobs = new THREE.InstancedMesh(g, m, 260); VW.blobs.frustumCulled = false; VW.blobs.renderOrder = 1; VW.blobs.count = 0; VW.scene.add(VW.blobs); VW._bm = new THREE.Matrix4(); VW._bs = new THREE.Vector3(); VW._bq = new THREE.Quaternion();
+}
+function updBlobs() {
+  const B = VW.blobs, mt = VW._bm; let n = 0;
+  const put = (x, z, r) => { if (n >= 260) return; mt.makeScale(r, 1, r); mt.setPosition(x, .06, z); B.setMatrixAt(n++, mt); };
+  VW.ents.forEach((m, id) => { const e = G.enemies.get(id); if (!e || m.userData.dying) return; const T = EN[e.t]; put(m.position.x, m.position.z, (T.r || .4) * (e.el ? 1.25 : 1) * 1.15 + .15); });
+  VW.pls.forEach(m => put(m.position.x, m.position.z, .62));
+  B.count = n; B.instanceMatrix.needsUpdate = true;
 }
 
 /* ---------- kasteel ---------- */
 function hpBracket(s) { const f = s.hp / s.mhp; return f > .55 ? 0 : f > .3 ? 1 : 2; }
 function rebuildCastle() {
   const gb = new GB(1), arr = []; let key = G.sv + ':';
-  WD.structs.forEach(s => { arr.push(s); key += hpBracket(s) + (s.t === 'piek' ? s.ch : ''); });
+  WD.structs.forEach(s => { arr.push(s); key += hpBracket(s) + (s.t === 'piek' || s.t === 'olie' || s.t === 'vuur' ? s.ch : '') + (s.sp ? s.sp.join('') : ''); });
   if (key === VW.castleKey) return; VW.castleKey = key;
   arr.forEach(s => addStruct(gb, s, s.hp / s.mhp));
   if (VW.castle) { VW.scene.remove(VW.castle); VW.castle.geometry.dispose(); }
-  VW.castle = new THREE.Mesh(gb.geo(), WMAT); VW.scene.add(VW.castle);
+  VW.castle = gbMesh(gb, true, true); VW.scene.add(VW.castle); VW.ren.shadowMap.needsUpdate = true;
   // poortdeuren
   if (VW.gates) VW.scene.remove(VW.gates); const gg = new THREE.Group(), leaf = gateLeafGeo();
   WD.structs.forEach(s => {
+    if (s.t === 'brug') { addBridge(gg, s); return; }
     if (s.t !== 'poort') return; const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE;
     const hor = (kindAt(s.x - 1, s.z) !== 0 && kindAt(s.x - 1, s.z) !== 4) || (kindAt(s.x + 1, s.z) !== 0 && kindAt(s.x + 1, s.z) !== 4), rot = hor ? 0 : Math.PI / 2;
     const grp = new THREE.Group(); grp.position.set(cx, 0, cz); grp.rotation.y = rot;
@@ -1795,10 +2314,20 @@ function rebuildCastle() {
   });
   VW.gates = gg; VW.scene.add(gg);
 }
+function bridgeLeafGeo() { const gb = new GB(9); gb.box(0, .1, 1.5, 2.6, .12, 2.96, 0x8a6a42, .08, true); for (let i = 0; i < 6; i++) gb.box(0, .17, .25 + i * .5, 2.6, .02, .05, 0x4a3a28, 0, true); gb.box(-1.3, .32, 1.5, .1, .3, 2.9, WOOD2, .06, true); gb.box(1.3, .32, 1.5, .1, .3, 2.9, WOOD2, .06, true); gb.box(0, .1, .02, 2.7, .2, .1, 0x2a2a2e, 0, true); return gb.geo(); }
+function addBridge(gg, s) {
+  const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE, hx = G.heart ? (G.heart.x + 1) * TILE : 32 * TILE, hz = G.heart ? (G.heart.z + 1) * TILE : 32 * TILE;
+  let best = null, bd = 1e9; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(d => { const k = kindAt(s.x + d[0], s.z + d[1]); if (k === 6 || k === 4) return; const dd = d2(cx + d[0] * TILE, cz + d[1] * TILE, hx, hz); if (dd < bd) { bd = dd; best = d; } });
+  if (!best) { const hor = kindAt(s.x - 1, s.z) === 6 || kindAt(s.x + 1, s.z) === 6; best = hor ? (hx < cx ? [-1, 0] : [1, 0]) : (hz < cz ? [0, -1] : [0, 1]); }
+  const grp = new THREE.Group(); grp.position.set(cx + best[0] * TILE / 2, .02, cz + best[1] * TILE / 2); grp.rotation.y = Math.atan2(-best[0], -best[1]);
+  if (!VW.brLeaf) VW.brLeaf = bridgeLeafGeo(); const leaf = new THREE.Mesh(VW.brLeaf, WMAT); leaf.castShadow = true; grp.add(leaf);
+  grp.userData = { bridge: 1, leaf, x: cx, z: cz, open: 0, s }; gg.add(grp);
+}
 function updateGates(dt) {
   if (!VW.gates) return;
   VW.gates.children.forEach(gr => {
     const u = gr.userData; let near = false;
+    if (u.bridge) { G.players.forEach(p => { if (!p.left && !p.down && d2(p.x, p.z, u.x, u.z) < 49) near = true; }); u.open = lerp(u.open, near || G.phase !== 'wave' ? 1 : 0, 1 - Math.exp(-3 * dt)); u.leaf.rotation.x = -(1 - u.open) * 1.45; return; }
     G.players.forEach(p => { if (!p.left && !p.down && d2(p.x, p.z, u.x, u.z) < 25) near = true; });
     u.open = lerp(u.open, near ? 1 : 0, 1 - Math.exp(-6 * dt));
     u.a.rotation.y = -u.open * 1.5; u.b.rotation.y = Math.PI - u.open * 1.5 * -1 + 0;
@@ -1816,7 +2345,7 @@ function buildGhostAssets() {
 }
 function ghostGeo(type, rot) {
   const k = type + rot; if (GHOST[k]) return GHOST[k];
-  const gb = new GB(3), T = ST[type]; const s = { id: 5, t: type, x: 0, z: 0, rot, lv: 1, hp: T.hp, mhp: T.hp, ch: T.charges || 0 };
+  const gb = new GB(3), T = ST[type]; const s = { id: 5, ghost: 1, t: type, x: 0, z: 0, rot, lv: 1, hp: T.hp, mhp: T.hp, ch: T.charges || 0 };
   // tijdelijke wereldstand: stel dat omgeving leeg is
   const keep = WD.kind; const tmp = new Uint8Array(MAP * MAP); WD.kind = tmp;
   if (type === 'trap') { tmp[ti(0, 0 + 1)] = 2; }
@@ -1877,15 +2406,19 @@ function updEntities(dt) {
       m = new THREE.Mesh(foeGeo(e.t), FOE_MAT); m.userData = { px: e.x, pz: e.z, ph: Math.random() * 6, hp: mkBar(Math.max(1.3, EN[e.t].r * 2.4)), tilt: 0 };
       const T = EN[e.t]; m.userData.hp.position.y = T.h * (e.el ? 1.25 : 1) + .5; m.add(m.userData.hp); m.userData.hp.visible = false;
       if (e.el) { m.scale.setScalar(1.25); const rg = new THREE.Mesh(new THREE.RingGeometry(.7, 1.0, 14), new THREE.MeshBasicMaterial({ color: 0xff3030, side: THREE.DoubleSide, transparent: true, opacity: .8 })); rg.rotation.x = -Math.PI / 2; rg.position.y = .05; rg.scale.setScalar(EN[e.t].r * 1.7 / 1.25); m.add(rg); }
+      if (e.t === 'boss4') { const sh = new THREE.Mesh(new THREE.SphereGeometry(3.1, 18, 12), new THREE.MeshBasicMaterial({ color: 0x66b8ff, transparent: true, opacity: .26, depthWrite: false, side: THREE.DoubleSide })); sh.position.y = 3.6; sh.visible = false; m.add(sh); m.userData.shield = sh; }
       m.position.set(e.x, 0, e.z); VW.scene.add(m); VW.ents.set(id, m);
     }
     const u = m.userData, dx = e.x - u.px, dz = e.z - u.pz, mv = Math.hypot(dx, dz) / Math.max(dt, .001);
     u.px += dx * k; u.pz += dz * k; m.position.x = u.px; m.position.z = u.pz;
     const yaw = e.yaw || 0; let da = angDiff(m.rotation.y, yaw); m.rotation.y += da * Math.min(1, dt * 10);
     u.ph += dt * Math.min(9, 2 + mv * 1.6); const T = EN[e.t], walk = Math.min(1, mv / 2), big = T.big;
-    m.position.y = big ? 0 : Math.abs(Math.sin(u.ph)) * .09 * walk;
+    m.position.y = (big ? 0 : T.fly ? Math.sin(u.ph * 1.7) * .25 : Math.abs(Math.sin(u.ph)) * .09 * walk) + (e.y || 0);
     const atk = enAtk(e); u.tilt = lerp(u.tilt, atk ? .5 : 0, Math.min(1, dt * 18)); m.rotation.x = u.tilt * (big ? .25 : 1); m.rotation.z = big ? Math.sin(u.ph) * .015 * walk : Math.sin(u.ph) * .06 * walk;
-    setBar(u.hp, e.hp / e.mhp, T.boss ? 0xc040d0 : 0xd83a3a);
+    setBar(u.hp, e.hp / e.mhp, T.boss ? 0xc040d0 : T.healer ? 0x50d070 : 0xd83a3a);
+    if (T.fly) { m.rotation.x = .2 + (atk ? .5 : 0); m.rotation.z = Math.sin(u.ph * 1.7) * .25; }
+    if (T.sapper) { const sc = (e.el ? 1.25 : 1) * (atk ? 1 + Math.sin(VW.t * 36) * .12 : 1); m.scale.setScalar(sc); }
+    if (u.shield) { const on = e.sh > 0 || ((e.fl | 0) & 16); u.shield.visible = !!on; if (on) { u.shield.material.opacity = .22 + Math.sin(VW.t * 4) * .06; } }
   });
   VW.ents.forEach((m, id) => {
     if (G.enemies.has(id)) return; m.userData.dying -= dt; m.scale.y = Math.max(.02, m.userData.dying / .35 * (m.scale.x || 1)); m.position.y = 0; m.rotation.x += dt * 2;
@@ -1935,11 +2468,39 @@ function updProjectiles(dt) {
 }
 
 /* ---------- stemming en camera ---------- */
+const EVSKY = { nacht: [0x1c2440, 0x070a1a], storm: [0x6a7280, 0x353b48], maan: [0x82302a, 0x2c0a0e] };
 function setMood(dt) {
   const target = G.phase === 'wave' ? 1 : 0; VW.mood = lerp(VW.mood, target, 1 - Math.exp(-dt * .8));
-  const m = VW.mood, c1 = new THREE.Color(SKY_DAY[0]).lerp(new THREE.Color(SKY_DUSK[0]), m);
-  VW.scene.background.copy(c1); VW.scene.fog.color.copy(c1); VW.hemi.intensity = lerp(1.05, .72, m); VW.sun.intensity = lerp(.9, .5, m);
-  VW.sun.color.setHex(m > .5 ? 0xffc890 : 0xfff0d0);
+  const m = VW.mood, ek = VW.evK || (VW.evK = { nacht: 0, storm: 0, maan: 0, flank: 0 });
+  EVIDS.forEach(id => { const t = G.event && G.event.id === id && G.phase === 'wave' ? 1 : 0; ek[id] = lerp(ek[id] || 0, t, 1 - Math.exp(-dt * .9)); });
+  VW.lt = Math.max(0, (VW.lt || 0) - dt * 3.2);
+  const c1 = new THREE.Color(SKY_DAY[0]).lerp(new THREE.Color(SKY_DUSK[0]), m);
+  let hemi = lerp(.82, .6, m), sun = lerp(.8, .5, m), fn = 130, ff = 400;
+  ['nacht', 'storm', 'maan'].forEach(id => { const k = ek[id]; if (k > .004) c1.lerp(new THREE.Color(EVSKY[id][0]), k * .92); });
+  hemi *= 1 - ek.nacht * .55 - ek.storm * .3 - ek.maan * .25; sun *= 1 - ek.nacht * .7 - ek.storm * .55 - ek.maan * .15;
+  fn = lerp(fn, 8, ek.nacht); ff = lerp(ff, 85, ek.nacht); fn = lerp(fn, 20, ek.storm); ff = lerp(ff, 190, ek.storm); fn = lerp(fn, 40, ek.maan); ff = lerp(ff, 230, ek.maan);
+  if (VW.lt > 0) { c1.lerp(new THREE.Color(0xdde6ff), VW.lt * .7); hemi += VW.lt * 1.2; }
+  VW.scene.background.copy(c1); VW.scene.fog.color.copy(c1); VW.scene.fog.near = fn; VW.scene.fog.far = ff; VW.hemi.intensity = hemi; VW.sun.intensity = sun;
+  const sig = Math.round(m * 50) + '|' + Math.round(ek.nacht * 40) + '|' + Math.round(ek.storm * 40) + '|' + Math.round(ek.maan * 40);
+  if (sig !== VW._sk) { VW._sk = sig; setSkyColors(m, ek); }
+  VW.sun.color.setHex(ek.maan > .5 ? 0xff6a40 : m > .5 ? 0xffc890 : 0xfff0d0);
+  updRain(dt, ek.storm);
+}
+/* regen rond de camera tijdens een storm */
+function updRain(dt, k) {
+  if (!VW.rain) {
+    const N = 520, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+    VW.rainD = Array.from({ length: N }, () => [Math.random() * 44 - 22, Math.random() * 26, Math.random() * 44 - 22]);
+    VW.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xbcd0e8, transparent: true, opacity: .45, depthWrite: false })); VW.rain.frustumCulled = false; VW.scene.add(VW.rain);
+  }
+  VW.rain.visible = k > .05; if (!VW.rain.visible) return; VW.rain.material.opacity = .45 * Math.min(1, k * 1.4);
+  const pos = VW.rain.geometry.attributes.position, c = VW.cam.position, wa = G.event ? G.event.wa : 0, wx = Math.cos(wa) * 4, wz = Math.sin(wa) * 4;
+  for (let i = 0; i < VW.rainD.length; i++) {
+    const d = VW.rainD[i]; d[1] -= 34 * dt; d[0] += wx * dt; d[2] += wz * dt; if (d[1] < 0) { d[1] += 26; d[0] = Math.random() * 44 - 22; d[2] = Math.random() * 44 - 22; }
+    const x = c.x + d[0], y = Math.max(.1, c.y - 8 + d[1]), z = c.z + d[2];
+    pos.setXYZ(i * 2, x, y, z); pos.setXYZ(i * 2 + 1, x - wx * .05, y + .9, z - wz * .05);
+  }
+  pos.needsUpdate = true;
 }
 function placeCamera(dt) {
   const cam = VW.cam, me = G.players.get(G.me);
@@ -1959,7 +2520,7 @@ function placeCamera(dt) {
   cam.updateProjectionMatrix(); VW.shake = Math.max(0, VW.shake - dt * 3);
 }
 function renderFrame(dt) {
-  VW.t += dt; setMood(dt); rebuildCastle(); updateGates(dt); updEntities(dt); updProjectiles(dt); updFx(dt); placeCamera(dt);
+  VW.t += dt; setMood(dt); updSky(dt); rebuildCastle(); updateGates(dt); updEntities(dt); updBlobs(); updProjectiles(dt); updFx(dt); placeCamera(dt);
   VW.grid.visible = G.view === 'build';
   VW.ren.render(VW.scene, VW.cam);
 }
@@ -2043,6 +2604,12 @@ function fxEvent(ev) {
     case 'heal': puff(ev.x, ev.y, ev.z, 10, 0x80ff90, .8, 2, .8, -1); break;
     case 'sdead': puff(ev.x, 1.5, ev.z, 50, 0x8d8b86, 4, 6, 1.0, 9); VW.shake = Math.max(VW.shake, .5); break;
     case 'revive': puff(ev.x, 1, ev.z, 24, 0xfff0a0, 1.5, 4, .9, 0); break;
+    case 'ehl': ringFx(ev.x, ev.z, ev.r, 0x70e080, .8); puff(ev.x, 1, ev.z, 24, 0x80ff90, ev.r * .45, 2.5, 1.0, -1); break;
+    case 'sapblow': puff(ev.x, 1, ev.z, 36, 0x3a342e, 4.5, 6, .9, 5); VW.shake = Math.max(VW.shake, .45); break;
+    case 'flame': zoneFx('flame', ev.x, ev.z, ev.r, ev.dur); break;
+    case 'ignite': ringFx(ev.x, ev.z, 5, 0xff9a30, .7); puff(ev.x, .6, ev.z, 30, 0xffa030, 4, 4, .9, -1); break;
+    case 'strike': columnFx(ev.x, ev.z, 1.2, 0xe4ecff, .35); ringFx(ev.x, ev.z, 4, 0xe4ecff, .5); puff(ev.x, 1, ev.z, 40, 0xdde8ff, 5, 6, .6, 6); VW.shake = Math.max(VW.shake, .8); VW.lt = 1; break;
+    case 'tspec': { const q = WD.structs.get(ev.id); if (q) { const T = ST[q.t]; ringFx((q.x + T.w / 2) * TILE, (q.z + T.h / 2) * TILE, 6, 0xffe070, .8); puff((q.x + T.w / 2) * TILE, 4, (q.z + T.h / 2) * TILE, 24, 0xffe070, 3, 3, .9, -1); } break; }
   }
 }
 
@@ -2120,6 +2687,7 @@ function updFx(dt) {
     if (z.kind === 'rain') puff(x, 14, zz, 3, 0xe8d8a0, .1, -26, .5, 0);
     else if (z.kind === 'cloud') puff(x, .6, zz, 2, 0x7ad050, .5, .8, 1.0, -.2);
     else if (z.kind === 'storm') { puff(x, 6, zz, 2, 0xb080ff, .4, -14, .4, 0); if (Math.random() < .12) { const m = FXS.tele[0]; columnFx(x, zz, .5, 0xd0b0ff, .25); } }
+    else if (z.kind === 'flame') { puff(x, .2, zz, 1, Math.random() < .5 ? 0xff8a20 : 0xffd040, .35, 2.4, .55, -.5); }
     else if (z.kind === 'meteor') { const f = 1 - (z.end - VW.t) / 1.2; puff(z.x + (1 - f) * 8, 40 * (1 - f) + 2, z.z + (1 - f) * 8, 4, 0xff9a30, .6, 0, .5, 0); }
   }
   const me = G.players.get(G.me); vmUpdate(dt, me);
@@ -2225,7 +2793,7 @@ function hiss(dur, vol, freq, type = 'lowpass', delay = 0) {
   s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + .05);
 }
 const sfxLast = {};
-const SFXGAP = { hit: 70, ehit: 160, sthit: 140, swing: 80, bow: 90, knife: 60, magic: 80, bolt: 150, spike: 150, kill: 60, boom: 120 };
+const SFXGAP = { thunder: 600, flame: 250, hit: 70, ehit: 160, sthit: 140, swing: 80, bow: 90, knife: 60, magic: 80, bolt: 150, spike: 150, kill: 60, boom: 120 };
 function sfx(name, v = 1) {
   if (!AC || !SND.on || v < .03) return;
   const now = performance.now(), gap = SFXGAP[name] || 200;
@@ -2255,6 +2823,12 @@ function sfx(name, v = 1) {
     case 'defeat': [330, 277, 220, 165].forEach((f, i) => tone(f, .45, 'sawtooth', .08 * v, 1, i * .28)); break;
     case 'click': tone(700, .04, 'square', .02 * v); break;
     case 'perk': [523, 784].forEach((f, i) => tone(f, .18, 'sine', .09 * v, 1, i * .08)); break;
+    case 'ping': tone(880, .12, 'sine', .08 * v, 1.3); tone(1320, .14, 'sine', .06 * v, 1, .07); break;
+    case 'pingd': tone(440, .14, 'square', .05 * v, .8); tone(330, .2, 'square', .05 * v, .8, .1); break;
+    case 'fuse': hiss(.5, .12 * v, 4500, 'highpass'); tone(2400, .3, 'sawtooth', .015 * v, .5); break;
+    case 'thunder': hiss(1.4, .26 * v, 380); tone(55, 1.1, 'sine', .3 * v, .5); tone(80, .8, 'sawtooth', .06 * v, .5, .05); break;
+    case 'flame': hiss(.5, .1 * v, 1400); tone(90, .4, 'sawtooth', .05 * v, .6); break;
+    case 'rumble': hiss(.7, .16 * v, 260); tone(48, .7, 'sine', .22 * v, .6); break;
   }
 }
 function vol3d(x, z) { const p = G.players.get(G.me); if (!p) return 1; const d = Math.hypot(p.x - x, p.z - z); return 1 / (1 + d * .09); }
@@ -2272,6 +2846,11 @@ function sfxEvent(ev) {
     case 'revive': sfx('revive'); break;
     case 'perk': if (ev.id === G.me) sfx('perk'); break;
     case 'heal': sfx('heal', vol3d(ev.x || 0, ev.z || 0)); break;
+    case 'strike': sfx('thunder', 1); break;
+    case 'flame': case 'ignite': sfx('flame', vol3d(ev.x, ev.z)); break;
+    case 'ehl': sfx('heal', vol3d(ev.x, ev.z) * .6); break;
+    case 'quake': sfx('rumble', vol3d(ev.x, ev.z)); break;
+    case 'tspec': sfx('perk'); break;
   }
 }
 function ambience(on) {
@@ -2305,7 +2884,8 @@ function mkMirror(id) { return { id, name: GM.names[id] || 'Speler', weapons: ['
 
 /* ---------- start van een spel ---------- */
 function newRun() { GM.run = { xp0: PROF.xp, gold0: PROF.gold, done: false }; GM.result = null; GM.over = false; GM.lastLv = profLv(PROF); }
-function startSolo() {
+function startSolo(daily) {
+  GM.daily = daily || null; G.mod = daily && daily.mod ? { ev: daily.mod } : null; pingClear();
   netClose(); GM.role = 'solo'; G.role = 'solo'; GM.links.clear(); GM.link = null; G.players.clear(); G.me = 1;
   addPlayer(1, profInfo()); GM.names = { 1: PROF.name }; newRun(); resetGame(); enterGame();
 }
@@ -2314,7 +2894,7 @@ async function hostOpenRoom(mode) {
   addPlayer(1, profInfo()); G.phase = 'lobby'; GM.names = { 1: PROF.name };
   const code = await netHost(mode, l => hostLink(l)); GM.code = code; lobbySync(); return code;
 }
-function hostStart() { newRun(); resetGame(); broadcast({ t: 'start' }); enterGame(); lobbySync(); }
+function hostStart() { GM.daily = null; G.mod = null; newRun(); resetGame(); broadcast({ t: 'start' }); enterGame(); lobbySync(); }
 function hostLink(l) {
   let pid = 0;
   l.onmsg = m => {
@@ -2348,18 +2928,20 @@ function hostMsg(p, m) {
     case 'rdy': p.ready = !!m.v; break;
     case 'perk': pickPerk(p, m.i | 0); break;
     case 'chat': { const t = String(m.m || '').slice(0, 140); broadcast({ t: 'chat', n: p.name, m: t }); uiChat(p.name, t); break; }
+    case 'ping': hostPing(p, m); break;
     case 'leave': p.left = true; break;
   }
 }
-function structList() { const a = []; WD.structs.forEach(s => a.push([s.id, s.t, s.x, s.z, s.rot, s.lv, Math.round(s.hp), Math.round(s.mhp), s.ch || 0, s.mnt ? 1 : 0])); return a; }
+const SPL = { boog: 'b', steun: 's', vuur: 'v', elite: 'e' }, SPR = { b: 'boog', s: 'steun', v: 'vuur', e: 'elite' };
+function structList() { const a = []; WD.structs.forEach(s => a.push([s.id, s.t, s.x, s.z, s.rot, s.lv, Math.round(s.hp), Math.round(s.mhp), s.ch || 0, s.mnt ? 1 : 0, s.sp && s.sp.length ? s.sp.map(k => SPL[k] || '').join('') : ''])); return a; }
 
 /* ---------- snapshots (host -> client) ---------- */
 function buildSnap() {
   const pl = []; G.players.forEach(p => { if (p.left) return; pl.push([p.id, r1(p.x), r1(p.y), r1(p.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), p.mhp, (p.down ? 1 : 0) | (p.blk ? 2 : 0), WIDS.indexOf(p.weapons[p.wi]), Math.round(p.revT * 10) / 10, p.lv, p.kills | 0]); });
-  const en = []; G.enemies.forEach(e => { en.push([e.id, FKEYS.indexOf(e.t), r1(e.x), r1(e.z), r2(e.yaw), Math.max(1, Math.round(e.hp / e.mhp * 100)), (e.el ? 1 : 0) | (G.t - e.atk < .3 ? 2 : 0) | (e.stun > 0 ? 4 : 0) | (e.dots.length ? 8 : 0)]); });
+  const en = []; G.enemies.forEach(e => { en.push([e.id, FKEYS.indexOf(e.t), r1(e.x), r1(e.z), r2(e.yaw), Math.max(1, Math.round(e.hp / e.mhp * 100)), (e.el ? 1 : 0) | (G.t - e.atk < .3 ? 2 : 0) | (e.stun > 0 ? 4 : 0) | (e.dots.length ? 8 : 0) | (e.sh > 0 ? 16 : 0), r1(e.y || 0), e.shMax ? Math.round(e.sh / e.shMax * 100) : 0]); });
   const pr = []; G.proj.forEach(q => { pr.push([q.id, PK.indexOf(q.kind), r1(q.x), r1(q.y), r1(q.z)]); });
   const sh = []; WD.structs.forEach(s => { const hp = Math.round(s.hp); if (s._s !== hp || s._c !== s.ch) { s._s = hp; s._c = s.ch; sh.push([s.id, hp, s.ch || 0]); } });
-  return { t: 's', ph: G.phase, w: G.wave, tm: Math.max(0, Math.round(G.timer * 10) / 10), g: Math.round(G.gold), k: G.kills, sv: G.sv, pe: G.perkEnd ? Math.max(0, Math.round((G.perkEnd - G.t) * 10) / 10) : 0, pl, en, pr, sh, sp: G.spawn ? [G.spawn.i, G.spawn.total] : 0, ev: GM.evBuf.splice(0, 80) };
+  return { t: 's', ph: G.phase, w: G.wave, tm: Math.max(0, Math.round(G.timer * 10) / 10), g: Math.round(G.gold), k: G.kills, sv: G.sv, pe: G.perkEnd ? Math.max(0, Math.round((G.perkEnd - G.t) * 10) / 10) : 0, pl, en, pr, sh, sp: G.spawn ? [G.spawn.i, G.spawn.total] : 0, evt: G.event ? G.event.id : '', evw: G.event ? r2(G.event.wa) : 0, ev: GM.evBuf.splice(0, 80) };
 }
 function meBlock(p) {
   const cd = {}; Object.keys(p.cd).forEach(k => { const r = p.cd[k] - G.t; if (r > 0) cd[k] = Math.round(r * 10) / 10; });
@@ -2371,7 +2953,7 @@ function sendSnaps() {
   GM.links.forEach((l, pid) => { const p = G.players.get(pid); if (!p) return; snap.me = meBlock(p); l.send(snap); });
 }
 function applySnap(m) {
-  G.phase = m.ph; G.wave = m.w; if (m.w > (G.reached | 0)) G.reached = m.w; G.timer = m.tm; G.gold = m.g; G.kills = m.k; G.perkEnd = m.pe; G.spawnInfo = m.sp; G.t = G.t || 0;
+  G.phase = m.ph; G.wave = m.w; if (m.w > (G.reached | 0)) G.reached = m.w; G.timer = m.tm; G.gold = m.g; G.kills = m.k; G.perkEnd = m.pe; G.spawnInfo = m.sp; G.t = G.t || 0; if (m.evt !== undefined) { G.event = m.evt ? { id: m.evt, wa: m.evw || 0 } : null; }
   const seen = new Set();
   m.pl.forEach(a => {
     const id = a[0]; let p = G.players.get(id); if (!p) { p = mkMirror(id); G.players.set(id, p); } seen.add(id);
@@ -2381,7 +2963,7 @@ function applySnap(m) {
   });
   G.players.forEach((p, id) => { if (!seen.has(id)) G.players.delete(id); });
   const es = new Set();
-  m.en.forEach(a => { let e = G.enemies.get(a[0]); if (!e) { e = { id: a[0], t: FKEYS[a[1]], x: a[2], z: a[3], y: 0, yaw: a[4], mhp: 100, hp: 100, dots: [], atk: 0 }; G.enemies.set(a[0], e); } es.add(a[0]); e.x = a[2]; e.z = a[3]; e.yaw = a[4]; e.hp = a[5]; e.fl = a[6]; e.el = !!(a[6] & 1); });
+  m.en.forEach(a => { let e = G.enemies.get(a[0]); if (!e) { e = { id: a[0], t: FKEYS[a[1]], x: a[2], z: a[3], y: 0, yaw: a[4], mhp: 100, hp: 100, dots: [], atk: 0 }; G.enemies.set(a[0], e); } es.add(a[0]); e.x = a[2]; e.z = a[3]; e.yaw = a[4]; e.hp = a[5]; e.fl = a[6]; e.el = !!(a[6] & 1); e.y = a[7] || 0; e.shp = a[8] || 0; });
   G.enemies.forEach((e, id) => { if (!es.has(id)) G.enemies.delete(id); });
   const ps = new Set(); m.pr.forEach(a => { let q = G.proj.get(a[0]); if (!q) { q = { id: a[0], kind: PK[a[1]] || 'arrow' }; G.proj.set(a[0], q); } ps.add(a[0]); q.x = a[2]; q.y = a[3]; q.z = a[4]; });
   G.proj.forEach((q, id) => { if (!ps.has(id)) G.proj.delete(id); });
@@ -2394,9 +2976,10 @@ function clientMsg(m) {
     case 'welcome': { G.me = m.id; GM.names = m.names || {}; GM.started = m.started; GM.welcomed = true; const me = mkMirror(m.id); me.name = PROF.name; me.weapons = PROF.weapons.slice(); me.wi = 0; G.players.set(m.id, me); } if (m.started) { newRun(); enterGame(); } else uiLobby(); break;
     case 'lobby': GM.lobby = m.pl; GM.names = m.names || GM.names; G.players.forEach(p => { if (GM.names[p.id]) p.name = GM.names[p.id]; }); uiLobby(); break;
     case 'start': newRun(); enterGame(); break;
-    case 'st': WD.structs.clear(); m.list.forEach(a => WD.structs.set(a[0], { id: a[0], t: a[1], x: a[2], z: a[3], rot: a[4], lv: a[5], hp: a[6], mhp: a[7], ch: a[8], mnt: a[9] ? 1 : 0 })); G.sv = m.sv; wdRebuild(); G.heart = [...WD.structs.values()].find(s => s.t === 'hart') || G.heart; if (GM.sel && !WD.structs.has(GM.sel)) uiSel(null); uiBuildRefresh(); break;
+    case 'st': WD.structs.clear(); m.list.forEach(a => WD.structs.set(a[0], { id: a[0], t: a[1], x: a[2], z: a[3], rot: a[4], lv: a[5], hp: a[6], mhp: a[7], ch: a[8], mnt: a[9] ? 1 : 0, sp: String(a[10] || '').split('').map(c => SPR[c]).filter(Boolean) })); G.sv = m.sv; wdRebuild(); G.heart = [...WD.structs.values()].find(s => s.t === 'hart') || G.heart; if (GM.sel && !WD.structs.has(GM.sel)) uiSel(null); uiBuildRefresh(); break;
     case 's': applySnap(m); break;
     case 'chat': uiChat(m.n, m.m); break;
+    case 'ping': addPing(m); break;
     case 'berr': uiToast(m.m, 'err'); break;
     case 'over': G.reached = m.wave | 0; G.over = { why: m.why, wave: m.wave }; finishRun(m.res); break;
     case 'kick': uiToast(m.m, 'err'); leaveGame(); break;
@@ -2413,7 +2996,7 @@ async function joinRoom(code, mode) {
 function leaveGame(early) {
   if (GM.role === 'client' && GM.link) { try { GM.link.send({ t: 'leave' }); GM.link.close(); } catch (e) { /* negeren */ } }
   if (GM.inGame && !GM.over && GM.run && !GM.run.done) finishRun(null, true);
-  netClose(); GM.links.clear(); GM.link = null; GM.role = 'menu'; GM.inGame = false; G.phase = 'lobby'; G.enemies.clear(); G.proj.clear(); G.players.clear();
+  netClose(); GM.links.clear(); GM.link = null; GM.role = 'menu'; GM.inGame = false; G.phase = 'lobby'; G.enemies.clear(); G.proj.clear(); G.players.clear(); G.event = null; G.mod = null; GM.daily = null; pingClear(); qmShow(false);
   if (document.pointerLockElement) document.exitPointerLock(); uiScreen('menu'); uiHudShow(false);
 }
 
@@ -2480,6 +3063,9 @@ function keyDown(e) {
   if (k === 'Enter') { uiChatOpen(); e.preventDefault(); return; }
   GM.keys[k] = true; const p = ME(); if (!p) return;
   if (k === 'Tab') { e.preventDefault(); uiScore(true); return; }
+  if (k === 'KeyC' && !e.ctrlKey && !e.metaKey) { qmShow(!PNG.qm); return; }
+  if (PNG.qm) { if (/^Digit[1-6]$/.test(k)) { qmSend(+k.slice(5) - 1); return; } if (k === 'Escape') { qmShow(false); return; } }
+  if (k === 'KeyV' && !e.ctrlKey && !e.metaKey) { doPing(e.shiftKey ? 'danger' : ''); return; }
   if (k === 'KeyB' && G.phase === 'build') { setView(G.view === 'build' ? 'fp' : 'build'); return; }
   if (G.view === 'build') {
     if (k === 'KeyR') GM.rot = (GM.rot + 1) % 4; else if (k === 'Escape') { GM.tool = null; uiSel(null); uiBuildRefresh(); }
@@ -2543,7 +3129,7 @@ function moveLocal(dt) {
   let jl = 0; if (GM.joy) { jl = Math.hypot(GM.joy.x, GM.joy.y); ax += Math.sin(p.yaw) * GM.joy.y - Math.cos(p.yaw) * GM.joy.x; az += Math.cos(p.yaw) * GM.joy.y + Math.sin(p.yaw) * GM.joy.x; }
   const l = Math.hypot(ax, az); if (l > 1 || (l > 0 && !GM.joy)) { ax /= l; az /= l; }
   const slowBlk = p.blk ? .5 : 1, sprint = (k.ShiftLeft || jl > .92) && !p.blk && !(GM.lmb && !GM.touch) ? PL.sprint : 1, zoomS = p.zoom ? .6 : 1;
-  const sp = PL.walk * (mi.sp || 1) * sprint * slowBlk * zoomS, gr = p.vy === 0;
+  const wat = !p.air && kindAt(tileOf(p.x), tileOf(p.z)) === 6 ? .5 : 1, sp = PL.walk * (mi.sp || 1) * sprint * slowBlk * zoomS * wat, gr = p.vy === 0;
   p.vx = (p.vx || 0) + (ax * sp - (p.vx || 0)) * Math.min(1, dt * (gr ? 14 : 3)); p.vz = (p.vz || 0) + (az * sp - (p.vz || 0)) * Math.min(1, dt * (gr ? 14 : 3));
   const [nx, nz] = moveColl(p.x, p.z, p.y, p.vx * dt, p.vz * dt); p.x = clamp(nx, 1, MAP * TILE - 1); p.z = clamp(nz, 1, MAP * TILE - 1);
   const gh = surfH(p.x, p.z);
@@ -2619,13 +3205,17 @@ function onEvents(evs) {
     fxEvent(ev);
     if (typeof sfxEvent === 'function') sfxEvent(ev);
     switch (ev.k) {
-      case 'wave': uiBanner('Wave ' + ev.w, ev.boss ? 'Een baas nadert!' : ev.n + ' vijanden komen eraan'); if (G.view === 'build') setView('fp'); GM.charge = 0; if (!GM.locked && document.pointerLockElement == null) uiLockHint(true); break;
-      case 'wavedone': uiBanner('Wave ' + ev.w + ' overleefd', '+' + nf(ev.bonus) + ' goud in de groepskas'); setView('build'); if (GM.run && !PROF_TEST) { const mi = getMI(); PROF.xp = Math.min(xpTotal(MAXLV), GM.run.xp0 + mi.xp); saveProfile(); } break;
+      case 'wave': { const E = ev.evt ? EVENTS[ev.evt] : null, B = ev.boss && ev.bt && EN[ev.bt] ? EN[ev.bt] : null; if (E) G.event = G.event || { id: ev.evt, wa: ev.wa || 0 }; uiBanner('Wave ' + ev.w, B ? B.n + ' nadert!' : ev.boss ? 'Een baas nadert!' : ev.n + ' vijanden komen eraan', (E ? E.ic + ' ' + E.n + ': ' + E.s : '') + (B && BOSSTIP[ev.bt] ? (E ? ' · ' : '') + BOSSTIP[ev.bt] : '')); } if (G.view === 'build') setView('fp'); GM.charge = 0; if (!GM.locked && document.pointerLockElement == null) uiLockHint(true); break;
+      case 'bmsg': uiToast(ev.m); break;
+      case 'tspec': { const q = WD.structs.get(ev.id); if (q && GM.role === 'client') { /* sp volgt met de bouwlijst */ } if (typeof achEvent === 'function') achEvent({ k: 'tspec' }); break; }
+      case 'ignite': if (typeof achEvent === 'function') achEvent({ k: 'ignite', n: ev.n | 0 }); break;
+      case 'kill': if (typeof achEvent === 'function') achEvent({ k: 'kill', t: ev.t }); break;
+      case 'wavedone': if (typeof achEvent === 'function') achEvent({ k: 'wavedone', evt: ev.evt, lost: ev.lost }); uiBanner('Wave ' + ev.w + ' overleefd', '+' + nf(ev.bonus) + ' goud in de groepskas'); setView('build'); if (GM.run && !PROF_TEST) { const mi = getMI(); PROF.xp = Math.min(xpTotal(MAXLV), GM.run.xp0 + mi.xp); saveProfile(); } break;
       case 'perk': break;
       case 'pdown': if (ev.id === G.me) uiToast('Je bent gevallen! Een teamgenoot kan je overeind helpen.'); else { const p = G.players.get(ev.id); if (p) uiToast(p.name + ' is gevallen!'); } break;
       case 'revive': if (ev.id === G.me) uiToast('Je staat weer op!'); break;
       case 'tp': if (ev.id === G.me) { const p = ME(); if (p) { p.x = ev.x; p.z = ev.z; p.vx = p.vz = 0; } } break;
-      case 'over': if (GM.role === 'host' || GM.role === 'solo') { GM.pendingOver = true; } break;
+      case 'over': if (typeof achEvent === 'function') achEvent({ k: 'over' }); if (GM.role === 'host' || GM.role === 'solo') { GM.pendingOver = true; } break;
       case 'built': break;
     }
   }
@@ -2654,10 +3244,82 @@ function frame(ts) {
   if (GM.inGame && !GM.over) { advanceSim(dt * 1000); controls(dt); GM.hid = false; }
   if (GM.inGame && GM.over && GM.role !== 'client') { advanceSim(dt * 1000); }
   if (VW.ren) renderFrame(dt);
-  if (GM.inGame) uiHud(dt);
+  if (GM.inGame) { uiHud(dt); updPings(); }
   requestAnimationFrame(frame);
 }
 setInterval(() => { if (document.hidden && GM.inGame && GM.role !== 'client' && !GM.over) { const n = performance.now(); advanceSim(Math.min(2000, n - (GM.bg || n))); GM.bg = n; } else GM.bg = performance.now(); }, 250);
+
+/* ===== pings en snelle berichten ===== */
+const PINGK = { here: { ic: '◆', col: '#ffe070', c3: 0xffe070, n: 'Kijk hier' }, danger: { ic: '!', col: '#ff6a5a', c3: 0xff5a4a, n: 'Gevaar' } };
+const QMSG = ['Hulp bij de poort!', 'Let op: vijanden hier!', 'Geschut is kapot!', 'Genees me, alsjeblieft!', 'Goed gedaan!', 'Verzamelen bij het hart!'];
+const PNG = { list: [], qm: false, last: 0, hostLast: new Map() };
+
+/* waar wijs je naar? first-person: langs de kijkrichting tot vijand, muur of grond; bouwscherm: muispunt op de grond */
+function pingTarget() {
+  const p = ME(); if (!p) return null;
+  if (G.view === 'build') {
+    const g = groundAt(GM.touch ? VW.size[0] / 2 : GM.mouseX, GM.touch ? VW.size[1] / 2 : GM.mouseY); return g ? { x: g.x, y: 0, z: g.z, hit: 0 } : null;
+  }
+  const cp = Math.cos(p.pitch), ex = p.x, ey = p.y + PL.eye, ez = p.z, dx = Math.sin(p.yaw) * cp, dy = Math.sin(p.pitch), dz = Math.cos(p.yaw) * cp;
+  for (let t = 1; t < 90; t += .8) {
+    const x = ex + dx * t, y = ey + dy * t, z = ez + dz * t;
+    let foe = null; enemyAround(x, z, 2.5, e => { if (e.dead || foe) return; const T = EN[e.t], ey2 = e.y || 0; if (d2(e.x, e.z, x, z) < (T.r + .6) * (T.r + .6) && y > ey2 - .3 && y < ey2 + T.h + .4) foe = e; });
+    if (foe) return { x: foe.x, y: (foe.y || 0) + EN[foe.t].h * .5, z: foe.z, hit: 1 };
+    if (y <= .05) return { x, y: 0, z, hit: 0 };
+    if (inMap(tileOf(x), tileOf(z)) && y < blockH(x, z)) return { x, y, z, hit: 2 };
+  }
+  return null;
+}
+function doPing(kind) {
+  const now = performance.now(); if (now - PNG.last < 600) return; const tg = pingTarget(); if (!tg) return; PNG.last = now;
+  const k = kind || (tg.hit === 1 ? 'danger' : 'here'), m = { x: r1(tg.x), y: r1(tg.y), z: r1(tg.z), k };
+  if (GM.role === 'client') sendHost(Object.assign({ t: 'ping' }, m));
+  else { const o = Object.assign({ t: 'ping', id: G.me }, m); addPing(o); broadcast(o); }
+}
+function hostPing(p, m) {
+  const now = performance.now(), last = PNG.hostLast.get(p.id) || 0; if (now - last < 450) return; PNG.hostLast.set(p.id, now);
+  const x = +m.x, y = +m.y, z = +m.z; if (!isFinite(x) || !isFinite(y) || !isFinite(z) || x < -5 || z < -5 || x > MAP * TILE + 5 || z > MAP * TILE + 5) return;
+  const o = { t: 'ping', id: p.id, x: r1(x), y: r1(clamp(y, 0, 30)), z: r1(z), k: m.k === 'danger' ? 'danger' : 'here' };
+  addPing(o); broadcast(o);
+}
+function addPing(o) {
+  if (!PINGK[o.k]) return; const mine = PNG.list.filter(q => q.id === o.id); if (mine.length >= 3) PNG.list.splice(PNG.list.indexOf(mine[0]), 1);
+  PNG.list.push({ id: o.id, x: o.x, y: o.y, z: o.z, k: o.k, t0: performance.now() });
+  const K = PINGK[o.k]; try { columnFx(o.x, o.z, .35, K.c3, .9); ringFx(o.x, o.z, 2.2, K.c3, .8); } catch (e) { /* weergave niet klaar */ }
+  if (typeof sfx === 'function') sfx(o.k === 'danger' ? 'pingd' : 'ping');
+  const p = G.players.get(o.id); if (typeof achEvent === 'function' && o.id === G.me) achEvent({ k: 'pinged' });
+  if (p && o.id !== G.me) uiToast(p.name + ': ' + K.n.toLowerCase() + '!');
+}
+/* markeringen in beeld */
+function updPings() {
+  const box = $('pings'); if (!box) return; const now = performance.now(), W = VW.size[0], H = VW.size[1];
+  PNG.list = PNG.list.filter(q => now - q.t0 < 7000);
+  const keep = new Set();
+  PNG.list.forEach(q => {
+    keep.add(q); let el = q.el; if (!el) { el = q.el = h('div', 'pg'); el.innerHTML = '<i></i><b></b><span></span>'; box.appendChild(el); }
+    const K = PINGK[q.k], pl = G.players.get(q.id), me = ME();
+    const v = new THREE.Vector3(q.x, q.y + 1.4, q.z).project(VW.cam); let sx = v.x, sy = v.y, off = false;
+    if (v.z > 1) { sx = -sx; sy = -sy; off = true; }
+    if (Math.abs(sx) > .92 || Math.abs(sy) > .86) { off = true; const m = Math.max(Math.abs(sx) / .92, Math.abs(sy) / .86); sx /= m; sy /= m; }
+    const px = (sx + 1) / 2 * W, py = (1 - sy) / 2 * H, age = (now - q.t0) / 7000, d = me ? Math.round(dist(me.x, me.z, q.x, q.z)) : 0;
+    el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px)'; el.style.opacity = age > .8 ? (1 - age) / .2 : 1; el.classList.toggle('off', off);
+    el.children[0].textContent = K.ic; el.children[0].style.color = K.col; el.children[0].style.borderColor = K.col;
+    el.children[1].textContent = pl ? pl.name : ''; el.children[2].textContent = d + ' m';
+  });
+  [...box.children].forEach(c => { if (![...keep].some(q => q.el === c)) c.remove(); });
+}
+function pingMini(c, S) {
+  const now = performance.now(); PNG.list.forEach(q => { const K = PINGK[q.k], r = 3 + ((now - q.t0) / 300 % 1) * 6; c.strokeStyle = K.col; c.lineWidth = 2; c.beginPath(); c.arc(q.x / TILE * S, q.z / TILE * S, r, 0, 7); c.stroke(); c.fillStyle = K.col; c.fillRect(q.x / TILE * S - 1.5, q.z / TILE * S - 1.5, 3, 3); });
+}
+function pingClear() { PNG.list = []; const b = $('pings'); if (b) b.innerHTML = ''; PNG.hostLast.clear(); }
+
+/* snelle berichten */
+function sendChat(t) { if (GM.role === 'client') sendHost({ t: 'chat', m: t }); else { const n = PROF.name; uiChat(n, t); broadcast({ t: 'chat', n, m: t }); } }
+function qmShow(on) {
+  PNG.qm = on; const el = $('qm'); if (!el) return; el.classList.toggle('on', on);
+  if (on) el.innerHTML = '<div class="small dim" style="margin-bottom:4px">Snel bericht (toets of tik · C sluit)</div>' + QMSG.map((m, i) => '<button class="btn sm" data-a="qm" data-i="' + i + '"><b class="gold">' + (i + 1) + '</b> ' + esc(m) + '</button>').join('');
+}
+function qmSend(i) { const t = QMSG[i]; if (t) { sendChat(t); if (typeof achEvent === 'function') achEvent({ k: 'quickmsg' }); } qmShow(false); }
 
 /* ===== touchbesturing (gsm en tablet) ===== */
 const TCH = { on: false, joy: null, look: null, ptrs: new Map(), last: 0, pinch: null, mode: null };
@@ -2685,6 +3347,8 @@ function touchInit() {
   tap('tBuild', () => setView('build'));
   tap('tPause', () => { GM.menuOpen = true; });
   tap('tChat', () => uiChatOpen());
+  tap('tPing', () => doPing(''));
+  tap('tQm', () => qmShow(!PNG.qm));
   tap('tScore', () => { const s = $('score'); uiScore(s.style.display !== 'block'); });
   $('abar').addEventListener('pointerdown', e => { const s = e.target.closest('.slot'); if (s && s.dataset.k) { e.preventDefault(); TCH.last = performance.now(); audioUnlock(); doAct(s.dataset.k); } });
   $('wbar').addEventListener('pointerdown', e => { const s = e.target.closest('.slot'); if (s && s.dataset.i != null) { e.preventDefault(); TCH.last = performance.now(); setWi(+s.dataset.i); } });
@@ -2776,7 +3440,7 @@ function uiScreen(name) {
   if (!name) { el.className = 'scr'; el.innerHTML = ''; return; }
   if (name === 'menu' && !PROF) name = 'create';
   UIS.cur = name; el.className = 'scr on';
-  ({ menu: scrMenu, create: scrCreate, pick: scrPick, shop: scrShop, lobby: scrLobby, over: scrOver, opts: scrOpts })[name](el);
+  ({ menu: scrMenu, create: scrCreate, pick: scrPick, shop: scrShop, lobby: scrLobby, over: scrOver, opts: scrOpts, ach: scrAch })[name](el);
   el.scrollTop = 0;
 }
 const statBars = c => CLS[c].st.map((v, i) => '<div class="stat"><span class="dim">' + STLAB[i] + '</span><div class="bar gold"><i style="width:' + v * 20 + '%"></i></div></div>').join('');
@@ -2820,9 +3484,11 @@ function scrMenu(el) {
     '<div class="row"><button class="btn" data-a="host" style="flex:1">Online spel hosten</button></div>' +
     '<div class="row"><input type="text" id="joincode" maxlength="5" placeholder="CODE" style="width:100px;text-transform:uppercase;text-align:center;font-size:18px" value="' + esc(UIS.joinCode) + '"><button class="btn" data-a="join" style="flex:1">Meedoen met code</button></div>' +
     '<div id="menumsg" class="small ' + (UIS.msgErr ? 'err' : 'dim') + '">' + esc(UIS.msg) + (MODE === 'local' ? ' (lokale testmodus)' : '') + '</div></div>' +
+    '<div class="card col"><b>Dagelijkse uitdaging</b>' + dailyCard() + '</div>' +
+    '<div class="card col"><b>Prestaties</b><div class="small dim">' + achCount() + ' van ' + ACH.length + ' behaald. Voor elke prestatie krijg je goud.</div><button class="btn" data-a="ach">Bekijk prestaties</button></div>' +
     '<div class="card col"><b>Vaardigheden en wapens</b><div class="small dim">Koop skills met je persoonlijke goud (salaris uit gespeelde spellen).</div><button class="btn" data-a="shop">Naar de skillwinkel</button></div>' +
     '<div class="card col"><div class="row" style="justify-content:space-between"><b>Instellingen</b><button class="btn sm" data-a="opts">Openen</button></div></div>' +
-    '<div class="card col small"><b>Besturing</b><div class="dim">' + (GM.touch ? 'Duim links: lopen (ver duwen = rennen) · rechts slepen: kijken · grote knop: aanvallen · kleine knoppen: skills, springen en tweede aanval · tik op een wapen om te wisselen. In het bouwscherm: tik om te plaatsen, sleep om te schuiven, knijp om te zoomen en te draaien. Het spel helpt je zacht richten.' : 'WASD lopen · muis richten · spatie springen · shift rennen · linker/rechter muisknop aanvallen · Q R F G skills · 1-6 wapens · B bouwscherm · Tab scorebord · Enter chat') + '</div><button class="btn sm" data-a="fs">Volledig scherm</button></div>' +
+    '<div class="card col small"><b>Besturing</b><div class="dim">' + (GM.touch ? 'Duim links: lopen (ver duwen = rennen) · rechts slepen: kijken · grote knop: aanvallen · kleine knoppen: skills, springen en tweede aanval · tik op een wapen om te wisselen. In het bouwscherm: tik om te plaatsen, sleep om te schuiven, knijp om te zoomen en te draaien. Met Ping en Bericht (rechtsboven) wijs je dingen aan en praat je snel. Het spel helpt je zacht richten.' : 'WASD lopen · muis richten · spatie springen · shift rennen · linker/rechter muisknop aanvallen · Q R F G skills · 1-6 wapens · B bouwscherm · Tab scorebord · Enter chat · V ping (Shift+V gevaar) · C snel bericht') + '</div><button class="btn sm" data-a="fs">Volledig scherm</button></div>' +
     '<div class="row">' + (PROF_TEST ? '<button class="btn sm" data-a="real">Terug naar mijn profiel</button>' : '<button class="btn sm" data-a="test">Proefaccount</button>') + '<button class="btn sm red" data-a="reset">Profiel wissen</button></div>' +
     (UIS.testAsk && !PROF_TEST ? '<div class="row" style="margin-top:6px"><input type="password" id="testpw" placeholder="Wachtwoord proefaccount" autocomplete="off" style="flex:1;min-width:0"><button class="btn sm pri" data-a="testok">Open</button><button class="btn sm" data-a="testno">Annuleer</button></div>' : '') + '</div></div></div>';
 }
@@ -2830,6 +3496,7 @@ function scrOpts(el) {
   el.innerHTML = '<div class="wrap" style="max-width:620px"><div class="logo fancy" style="font-size:44px">Instellingen</div><div class="card col" style="margin-top:16px">' +
     '<label>Volume <input type="range" id="optvol" min="0" max="1" step=".05" value="' + OPT.vol + '"></label><label><input type="checkbox" id="optsnd"' + (OPT.sound ? ' checked' : '') + '> Geluid aan</label>' +
     '<label>Muisgevoeligheid <input type="range" id="optsens" min=".3" max="3" step=".1" value="' + OPT.sens + '"></label>' +
+    '<label>Beeldkwaliteit <select id="optgfx">' + [['0', 'Laag (geen schaduwen, het snelst)'], ['1', 'Middel'], ['2', 'Hoog']].map(o => '<option value="' + o[0] + '"' + (String(VW.q) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
     '<details><summary class="small dim">Geavanceerd: netwerk (ICE-servers als JSON)</summary><div class="small dim" style="margin:6px 0">Alleen nodig als online spelen niet lukt (bijvoorbeeld achter een strenge firewall). Laat leeg voor de standaardinstelling.</div><input type="text" id="optice" style="width:100%" value="' + esc((function () { try { return localStorage.getItem('burchtwacht.ice') || ''; } catch (e) { return ''; } })()) + '" placeholder=\'[{"urls":"stun:..."}]\'></details>' +
     '<button class="btn pri" data-a="optsave">Opslaan en terug</button></div></div>';
 }
@@ -2876,12 +3543,35 @@ function scrOver(el) {
 }
 
 /* ---------- acties ---------- */
+
+/* ---------- prestaties en dagelijkse uitdaging ---------- */
+const achCount = () => ACH.filter(a => PROF.ach[a.id]).length;
+function dailyCard() {
+  const d = dailyToday(), done = dailyDone(), st = (PROF.daily && PROF.daily.streak) || 0, ev = d.mod ? EVENTS[d.mod] : null;
+  return '<div class="small"><span class="gold">' + esc(d.txt) + '</span></div>' +
+    (ev ? '<div class="small dim">Vandaag speel je met de gebeurtenis: <b>' + esc(ev.n) + '</b> in elke wave (+150 goud extra).</div>' : '<div class="small dim">Geen vaste gebeurtenis vandaag.</div>') +
+    '<div class="small dim">Beloning: ' + nf(dailyReward(d)) + ' goud · reeks: ' + st + ' dag' + (st === 1 ? '' : 'en') + (PROF_TEST ? ' (niet bewaard in het proefaccount)' : '') + '</div>' +
+    (done ? '<div class="pill" style="align-self:flex-start;color:#9be29b">Vandaag voltooid ✓</div>' : '') +
+    '<button class="btn' + (done ? '' : ' pri') + '" data-a="daily">' + (done ? 'Opnieuw spelen (solo)' : 'Start de uitdaging (solo)') + '</button>';
+}
+function scrAch(el) {
+  const c = achCtx(); let rows = '';
+  ACH.forEach(a => {
+    const got = PROF.ach[a.id], pr = a.pg && !got ? Math.min(a.mx, a.pg(c)) : 0;
+    rows += '<div class="card ach' + (got ? ' got' : '') + '"><div class="row" style="justify-content:space-between;gap:6px"><b class="' + (got ? 'gold' : '') + '">' + (got ? '✓ ' : '') + esc(a.n) + '</b><span class="pill">' + nf(a.r) + ' goud</span></div><div class="small dim">' + esc(a.d) + '</div>' +
+      (a.pg && !got ? '<div class="bar" style="margin-top:4px"><i style="width:' + Math.round(pr / a.mx * 100) + '%"></i></div><div class="small dim">' + nf(pr) + ' / ' + nf(a.mx) + '</div>' : '') + '</div>';
+  });
+  el.innerHTML = '<div class="wrap"><div class="logo fancy" style="font-size:46px">Prestaties</div><div class="sub">' + achCount() + ' van ' + ACH.length + ' behaald' + (PROF_TEST ? ' · het proefaccount bewaart geen prestaties' : '') + '</div><div class="achgrid">' + rows + '</div><div class="tc" style="margin-top:16px"><button class="btn pri" data-a="menu">Terug</button></div></div>';
+}
 const UIA = {
   cls(d) { UIS.pickCls = d.c; document.querySelectorAll('#scr .cbtn').forEach(b => b.classList.toggle('on', b.dataset.c === d.c)); $('cinfo').innerHTML = classInfo(d.c); },
   create() { const n = ($('pname').value || '').trim() || 'Wachter'; UIS.name = n; PROF = newProfile(n, UIS.pickCls); PROF_TEST = false; saveProfile(); uiScreen('menu'); },
   pickok() { if (PROF.weapons.length < slotsAt(profLv(PROF)) && !PROF.weapons.includes(UIS.pickCls)) { PROF.weapons.push(UIS.pickCls); saveProfile(); UIS.shopW = PROF.weapons.length - 1; uiScreen('shop'); } },
   topick() { UIS.pickCls = null; uiScreen('pick'); },
   menu() { UIS.msg = ''; uiScreen('menu'); },
+  ach() { uiScreen('ach'); },
+  daily() { audioUnlock(); startSolo(dailyToday()); },
+  qm(d) { qmSend(+d.i); },
   shop() { uiScreen('shop'); }, shop2() { leaveGame(); uiScreen('shop'); },
   shopw(d) { UIS.shopW = +d.i; uiScreen('shop'); const s = $('scr'); },
   buy(d) {
@@ -2914,7 +3604,7 @@ const UIA = {
   leave() { $('pause').classList.remove('on'); leaveGame(); },
   again() { GM.role = 'menu'; leaveGame(); audioUnlock(); startSolo(); },
   opts() { uiScreen('opts'); },
-  optsave() { OPT.vol = +$('optvol').value; OPT.sound = $('optsnd').checked; OPT.sens = +$('optsens').value; saveOpt(); const v = ($('optice').value || '').trim(); try { if (v) { JSON.parse(v); localStorage.setItem('burchtwacht.ice', v); } else localStorage.removeItem('burchtwacht.ice'); } catch (e) { UIS.msg = 'De ICE-instelling is geen geldige JSON en is niet opgeslagen.'; UIS.msgErr = true; } uiScreen(GM.inGame ? null : 'menu'); },
+  optsave() { OPT.vol = +$('optvol').value; OPT.sound = $('optsnd').checked; OPT.sens = +$('optsens').value; OPT.gfx = +$('optgfx').value; saveOpt(); if (VW.ren && VW.q !== OPT.gfx) applyGfx(OPT.gfx); const v = ($('optice').value || '').trim(); try { if (v) { JSON.parse(v); localStorage.setItem('burchtwacht.ice', v); } else localStorage.removeItem('burchtwacht.ice'); } catch (e) { UIS.msg = 'De ICE-instelling is geen geldige JSON en is niet opgeslagen.'; UIS.msgErr = true; } uiScreen(GM.inGame ? null : 'menu'); },
   resume() { GM.menuOpen = false; if (!GM.touch) $('cv').requestPointerLock(); },
   fs() { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { try { const r = f.call(el); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* negeren */ } }).catch(() => {}); } catch (e) { /* negeren */ } } },
   pausemenu() { GM.menuOpen = false; uiScreen('opts'); },
@@ -2923,7 +3613,7 @@ const UIA = {
   tool(d) { GM.tool = GM.tool === d.t ? null : d.t; uiSel(null); uiBuildRefresh(); },
   rot() { GM.rot = (GM.rot + 1) % 4; uiBuildRefresh(); },
   sloop() { GM.tool = GM.tool === 'sloop' ? null : 'sloop'; uiSel(null); uiBuildRefresh(); },
-  up() { if (GM.sel) buildDo({ op: 'up', id: GM.sel }); },
+  up(d) { if (GM.sel) buildDo({ op: 'up', id: GM.sel, sp: d && d.sp || '' }); },
   rep() { if (GM.sel) buildDo({ op: 'rep', id: GM.sel }); },
   sell() { if (GM.sel) { buildDo({ op: 'sell', id: GM.sel }); } },
   tofp() { setView('fp'); if (!GM.locked) $('cv').requestPointerLock(); },
@@ -2936,7 +3626,7 @@ function uiInit() {
   $('scr').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'testpw') { e.preventDefault(); UIA.testok(); } });
   const ci = $('chatin'); ci.addEventListener('keydown', e => {
     e.stopPropagation();
-    if (e.key === 'Enter') { const t = ci.value.trim(); if (t) { if (GM.role === 'client') sendHost({ t: 'chat', m: t }); else { const n = PROF.name; uiChat(n, t); broadcast({ t: 'chat', n, m: t }); } } uiChatClose(); }
+    if (e.key === 'Enter') { const t = ci.value.trim(); if (t) sendChat(t); uiChatClose(); }
     else if (e.key === 'Escape') uiChatClose();
   });
   ci.addEventListener('keyup', e => e.stopPropagation());
@@ -2951,7 +3641,7 @@ function uiToast(m, kind) {
   const t = $('toasts'); if (!t) return; const d = h('div', 'toast' + (kind === 'err' ? ' err' : ''), esc(m)); t.appendChild(d); while (t.children.length > 4) t.firstChild.remove(); setTimeout(() => d.remove(), 3800);
   if (!GM.inGame && UIS.cur === 'menu') { const mm_ = $('menumsg'); if (mm_) { mm_.textContent = m; mm_.className = 'small ' + (kind === 'err' ? 'err' : 'dim'); } }
 }
-function uiBanner(t, s) { T('bt', t); T('bs', s || ''); const b = $('banner'); b.classList.add('on'); clearTimeout(UI.bannerT); UI.bannerT = setTimeout(() => b.classList.remove('on'), 2800); }
+function uiBanner(t, s, s2) { T('bt', t); T('bs', s || ''); T('bs2', s2 || ''); const b = $('banner'); b.classList.add('on'); clearTimeout(UI.bannerT); UI.bannerT = setTimeout(() => b.classList.remove('on'), 2800); }
 function uiLockHint(on) { UI.lockHint = !!on; }
 function uiChat(name, txt) {
   const l = $('chatlog'), d = h('div', '', '<b class="gold">' + esc(name) + ':</b> ' + esc(txt)); d.dataset.t = performance.now(); l.appendChild(d); while (l.children.length > 8) l.firstChild.remove();
@@ -2984,17 +3674,18 @@ function minimap(dt) {
   if (UI.cacheSv !== G.sv || !UI.cacheCv) {
     UI.cacheSv = G.sv; const o = UI.cacheCv || document.createElement('canvas'); o.width = o.height = cv.width; const oc = o.getContext('2d');
     oc.fillStyle = '#31451f'; oc.fillRect(0, 0, o.width, o.height); oc.fillStyle = '#3d5726'; oc.fillRect(B0 * S, B0 * S, (B1 - B0) * S, (B1 - B0) * S);
-    WD.structs.forEach(s => { const T = ST[s.t]; oc.fillStyle = s.t === 'hart' ? '#ffd24a' : T.cat === 'Gebouwen' ? '#c89a5a' : T.cat === 'Geschut' ? '#d86a4a' : s.t === 'poort' ? '#8a5a2a' : s.t === 'palissade' ? '#7a5a34' : '#b8b8b0'; oc.fillRect(s.x * S, s.z * S, T.w * S, T.h * S); });
+    WD.structs.forEach(s => { const T = ST[s.t]; oc.fillStyle = s.t === 'hart' ? '#ffd24a' : T.moat ? '#3a78b8' : s.t === 'brug' ? '#a8763a' : T.trap ? '#c8503a' : T.cat === 'Gebouwen' ? '#c89a5a' : T.cat === 'Geschut' ? '#d86a4a' : s.t === 'poort' ? '#8a5a2a' : s.t === 'palissade' ? '#7a5a34' : '#b8b8b0'; oc.fillRect(s.x * S, s.z * S, T.w * S, T.h * S); });
     UI.cacheCv = o;
   }
   c.drawImage(UI.cacheCv, 0, 0);
-  G.enemies.forEach(e => { c.fillStyle = EN[e.t].boss ? '#ff40ff' : e.el ? '#ff9a30' : '#ff4a3a'; const r = EN[e.t].big ? 2.2 : 1.5; c.fillRect(e.x / TILE * S - r / 2, e.z / TILE * S - r / 2, r, r); });
+  G.enemies.forEach(e => { c.fillStyle = EN[e.t].boss ? '#ff40ff' : EN[e.t].healer ? '#7be07b' : EN[e.t].sapper ? '#ffe040' : EN[e.t].fly ? '#c8a0ff' : e.el ? '#ff9a30' : '#ff4a3a'; const r = EN[e.t].big ? 2.2 : 1.5; c.fillRect(e.x / TILE * S - r / 2, e.z / TILE * S - r / 2, r, r); });
+  pingMini(c, S);
   G.players.forEach(p => { if (p.left) return; const x = p.x / TILE * S, y = p.z / TILE * S; c.fillStyle = p.id === G.me ? '#ffffff' : p.down ? '#777' : '#6aa8e8'; c.beginPath(); c.arc(x, y, p.id === G.me ? 3 : 2.4, 0, 7); c.fill(); if (p.id === G.me) { c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(p.yaw) * 7, y + Math.cos(p.yaw) * 7); c.stroke(); } });
 }
 
 function buildSig() {
   let m = ''; ST_ORDER.forEach(t => { m += G.gold >= ST[t].cost ? 1 : 0; }); const s = GM.sel ? WD.structs.get(GM.sel) : null;
-  return [G.view, G.phase, GM.tool, GM.sel, GM.rot, s ? s.lv + ':' + Math.round(s.hp / 10) : '', m, Math.floor(G.gold)].join('|');
+  return [G.view, G.phase, GM.tool, GM.sel, GM.rot, s ? s.lv + ':' + Math.round(s.hp / 10) + ':' + (s.sp || []).join('') : '', m, Math.floor(G.gold)].join('|');
 }
 function uiBuildRefresh() {
   const el = $('build'); if (!el) return; const on = GM.inGame && G.view === 'build' && G.phase === 'build'; el.classList.toggle('on', on); if (!on) return;
@@ -3004,15 +3695,16 @@ function uiBuildRefresh() {
   const s = GM.sel ? WD.structs.get(GM.sel) : null;
   if (s) {
     const T_ = ST[s.t], upc = Math.round(T_.cost * UPM[s.lv]), miss = 1 - s.hp / s.mhp, repc = Math.ceil((T_.cost || 400) * .5 * miss), refund = sellValue(s);
-    const canUp = !T_.fixed && !T_.stairs && !T_.trap && s.lv < 3;
-    html += '<div class="card col small" style="padding:9px"><div class="row" style="justify-content:space-between"><b>' + T_.n + '</b><span class="pill">niveau ' + s.lv + '</span></div><div class="bar"><i style="width:' + Math.round(s.hp / s.mhp * 100) + '%"></i></div><div class="dim">' + Math.round(s.hp) + ' / ' + s.mhp + ' levens' + (T_.trap ? ' · ' + (s.ch | 0) + ' ladingen' : '') + '</div><div class="dim">' + esc(T_.d) + '</div>' +
-      (canUp ? '<button class="btn sm' + (G.gold >= upc ? ' pri' : '') + '" data-a="up"' + (G.gold >= upc ? '' : ' disabled') + '>Verbeter naar niveau ' + (s.lv + 1) + ' (' + upc + ')</button>' : '') +
+    const canUp = !T_.fixed && !T_.stairs && !T_.trap && !T_.moat && s.lv < 3;
+    html += '<div class="card col small" style="padding:9px"><div class="row" style="justify-content:space-between"><b>' + T_.n + '</b><span class="pill">niveau ' + s.lv + '</span></div>' + (s.sp && s.sp.length ? '<div class="small" style="color:#9bd0ff">' + s.sp.map(k => TSP[k].n).join(' · ') + '</div>' : '') + '<div class="bar"><i style="width:' + Math.round(s.hp / s.mhp * 100) + '%"></i></div><div class="dim">' + Math.round(s.hp) + ' / ' + s.mhp + ' levens' + (T_.trap ? ' · ' + (s.ch | 0) + ' ladingen' : '') + '</div><div class="dim">' + esc(T_.d) + '</div>' +
+      (canUp && s.t === 'toren' && TSP_AT[s.lv + 1] ? '<div class="small dim">Kies een verbetering (niveau ' + (s.lv + 1) + ', ' + upc + ' goud):</div>' + TSP_AT[s.lv + 1].map(k => '<button class="btn sm' + (G.gold >= upc ? ' pri' : '') + '" style="text-align:left" data-a="up" data-sp="' + k + '"' + (G.gold >= upc ? '' : ' disabled') + '><b>' + TSP[k].n + '</b><div class="small" style="font-weight:400;opacity:.85">' + esc(TSP[k].d) + '</div></button>').join('') : '') +
+      (canUp && !(s.t === 'toren' && TSP_AT[s.lv + 1]) ? '<button class="btn sm' + (G.gold >= upc ? ' pri' : '') + '" data-a="up"' + (G.gold >= upc ? '' : ' disabled') + '>Verbeter naar niveau ' + (s.lv + 1) + ' (' + upc + ')</button>' : '') +
       (miss > .001 ? '<button class="btn sm" data-a="rep"' + (G.gold >= repc ? '' : ' disabled') + '>Herstel (' + repc + ')</button>' : '') +
       (T_.fixed ? '' : '<button class="btn sm red" data-a="sell">Verkoop (+' + refund + ')</button>') + '</div>';
   }
   html += '<button class="btn sm' + (GM.tool === 'sloop' ? ' red' : '') + '" data-a="sloop" style="width:100%;margin-top:4px">' + (GM.tool === 'sloop' ? 'Slopen aan (X)' : 'Slopen / verkopen (X)') + '</button>';
-  cats.forEach(c => { html += '<div class="small dim" style="margin-top:4px">' + c + '</div><div class="pal">' + ST_ORDER.filter(t => ST[t].cat === c).map(t => '<button class="pi' + (GM.tool === t ? ' on' : '') + (G.gold < ST[t].cost ? ' no' : '') + '" data-a="tool" data-t="' + t + '">' + ST[t].n + '<small>' + ST[t].cost + ' goud · ' + (ST_ORDER.indexOf(t) + 1) + '</small></button>').join('') + '</div>'; });
-  html += '<div class="small dim" style="margin-top:auto">WASD / pijltjes: kijken rond · Q E: draaien · rechtermuisknop slepen: kantelen · scrollen: zoomen · X: slopen · Delete: verkoop wat je aanwijst · B of knop hieronder: naar first-person</div><button class="btn sm" data-a="tofp">Naar first-person (B)</button>';
+  cats.forEach(c => { html += '<div class="small dim" style="margin-top:4px">' + c + '</div><div class="pal">' + ST_ORDER.filter(t => ST[t].cat === c).map(t => '<button class="pi' + (GM.tool === t ? ' on' : '') + (G.gold < ST[t].cost ? ' no' : '') + '" data-a="tool" data-t="' + t + '">' + ST[t].n + '<small>' + ST[t].cost + ' goud' + (ST_ORDER.indexOf(t) < 9 ? ' · ' + (ST_ORDER.indexOf(t) + 1) : '') + '</small></button>').join('') + '</div>'; });
+  html += '<div class="small dim" style="margin-top:auto">WASD / pijltjes: kijken rond · Q E: draaien · rechtermuisknop slepen: kantelen · scrollen: zoomen · X: slopen · V: ping · C: snel bericht · Delete: verkoop wat je aanwijst · B of knop hieronder: naar first-person</div><button class="btn sm" data-a="tofp">Naar first-person (B)</button>';
   el.innerHTML = html;
 }
 
@@ -3025,6 +3717,7 @@ function uiHud(dt) {
   const left = G.enemies.size + (G.role === 'client' ? (G.spawnInfo ? Math.max(0, G.spawnInfo[1] - G.spawnInfo[0]) : 0) : (G.spawn ? Math.max(0, G.spawn.plan.length - G.spawn.i) : 0));
   if (build) { T('hTimer', mm(G.timer)); T('hTimerL', 'tot de wave'); T('hEn', nf(G.kills)); T('hEnL', 'verslagen'); } else { T('hTimer', nf(G.kills)); T('hTimerL', 'verslagen'); T('hEn', nf(left)); T('hEnL', 'vijanden over'); }
   T('hGold', nf(G.gold));
+  { const E = G.event && EVENTS[G.event.id]; D('hEv', !!E && !build, 'block'); if (E) { T('hEvN', E.ic + ' ' + E.n); T('hEvS', E.c); } }
   // levens en level
   const hpp = p.hp / p.mhp * 100; W('hpi', hpp); T('hpt', Math.ceil(p.hp) + ' / ' + p.mhp);
   const lvx = lvOf((GM.run ? GM.run.xp0 : PROF.xp) + mi.xp), ti = titleOf(p.wi, p.weapons[p.wi], lvx.lv); T('lvt', ti + ' · level ' + lvx.lv); T('lvx', lvx.lv >= MAXLV ? 'max' : nf(lvx.rem) + ' / ' + nf(lvx.need)); W('xpi', lvx.lv >= MAXLV ? 100 : lvx.rem / lvx.need * 100);
@@ -3042,7 +3735,7 @@ function uiHud(dt) {
   // zwaartepunt: richtkruis en laadring
   D('cross', fp && !p.down && !GM.chatOpen); const ch = p.charge || 0; D('charge', fp && ch > .02); if (ch > .02) { const cg = 'conic-gradient(#ffd24a ' + Math.round(ch * 360) + 'deg,rgba(0,0,0,.35) 0)'; if (UI.cache.cg !== cg) { UI.cache.cg = cg; const c = $('charge'); c.style.background = cg; c.style.webkitMask = c.style.mask = 'radial-gradient(circle,transparent 17px,#000 18px,#000 21px,transparent 22px)'; } }
   // eindbaas
-  let boss = null; G.enemies.forEach(e => { if (EN[e.t] && EN[e.t].boss) boss = e; }); D('bossbar', !!boss); if (boss) { T('bossn', EN[boss.t].n); W('bossi', boss.hp / boss.mhp * 100); }
+  let boss = null; G.enemies.forEach(e => { if (EN[e.t] && EN[e.t].boss) boss = e; }); D('bossbar', !!boss); { const bt = boss ? '27%' : ''; if (UI.cache.bnTop !== bt) { UI.cache.bnTop = bt; $('banner').style.top = bt; } } if (boss) { T('bossn', EN[boss.t].n); W('bossi', boss.hp / boss.mhp * 100); const shp = boss.shMax ? boss.sh / boss.shMax * 100 : (boss.shp || 0); D('bossshw', shp > 0.5, 'block'); W('bossshi', shp); T('bosst', BOSSTIP[boss.t] || ''); }
   // gevallen
   D('down', p.down); if (p.down) T('downs', 'Een teamgenoot kan je overeind helpen' + (p.revT > 0 ? ' · ' + Math.round(p.revT / 6 * 100) + '%' : '') + '.');
   // team
