@@ -51,7 +51,7 @@ input[type=text]:focus{border-color:var(--gold)}
 .emb{width:120px;height:120px;flex:none}
 .cinfo{display:flex;flex-direction:column;gap:12px}
 .bg-text{line-height:1.5;font-size:17.5px;color:#e4d9bf}
-.stat{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center;font-size:14px}
+.stat{display:grid;grid-template-columns:100px 1fr auto;gap:8px;align-items:center;font-size:14px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .tab{padding:7px 14px;border-radius:8px;background:#201a14;border:1px solid #3d3326}.tab.on{border-color:var(--gold);background:#3a2f1f;color:var(--gold)}
 .rank{margin:14px 0 4px;display:flex;align-items:baseline;gap:12px}
@@ -112,6 +112,8 @@ input[type=text]:focus{border-color:var(--gold)}
 #hint{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);text-align:center;text-shadow:0 1px 3px #000;color:#d8cba8;display:none}
 #pause{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:15;display:none;align-items:center;justify-content:center}
 #pause.on{display:flex}
+#softlock{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:14;display:none;pointer-events:none;padding:8px 16px;border-radius:20px;background:rgba(20,14,8,.78);border:1px solid #c8a04a;color:#f0dca0;font-size:15px}
+#softlock.on{display:block}
 #score{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:16;display:none;min-width:520px}
 #down{position:absolute;left:50%;top:36%;transform:translateX(-50%);display:none;text-align:center;text-shadow:0 2px 8px #000}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:9;box-shadow:inset 0 0 120px 30px rgba(220,30,20,0);transition:box-shadow .25s}
@@ -229,10 +231,11 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
     <div id="joy"><i id="joyk"></i></div>
     <button id="tAtk" class="tb fp">Aanval</button><button id="tAlt" class="tb fp">Tweede</button><button id="tJump" class="tb fp">Spring</button>
     <button id="tBuild" class="tb pill2">Bouwen</button>
-    <div id="tmenu"><button id="tPause" class="tb sm">Menu</button><button id="tChat" class="tb sm">Chat</button><button id="tPing" class="tb sm">Ping</button><button id="tQm" class="tb sm">Bericht</button><button id="tScore" class="tb sm">Score</button></div>
+    <div id="tmenu"><button id="tPause" class="tb sm">Menu</button><button id="tFs" class="tb sm fsbtn" data-short="1" style="display:none">Scherm</button><button id="tChat" class="tb sm">Chat</button><button id="tPing" class="tb sm">Ping</button><button id="tQm" class="tb sm">Bericht</button><button id="tScore" class="tb sm">Score</button></div>
   </div>
 </div>
-<div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:14px">Klik om verder te spelen</div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
+<div id="softlock">Klik of druk op een toets om je muis te vangen</div>
+<div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:14px">Klik om verder te spelen</div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn fsbtn" data-a="fs" style="display:none">Volledig scherm</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
 <div id="score" class="card"></div>
 <div id="scr" class="scr"></div>
 <div id="rotmsg"><div class="card tc"><div class="fancy gold" style="font-size:30px">Draai je toestel</div><div class="dim">Burchtwacht speel je het best in liggende stand.</div></div></div>
@@ -264,48 +267,50 @@ const MAXLV = 300, XPC = 40;                           // XP om van level L naar
 const RANKS = ['Leerling', 'Volleerd', 'Meester', 'Veteraan', 'God'];
 const WIDS = ['ridder', 'boog', 'moord', 'tover', 'lans', 'pries', 'zielen'];
 
+// perf = echte spelwaarden voor de balkjes in het keuzescherm (zonder talenten): dps = schade per seconde van de hoofdaanval op één doel,
+// rng = bereik in meter, sup = aantal van de 6 acties dat bondgenoten direct helpt. Houd gelijk met ATK/ABF in combat.js (test z12.py meet dit na).
 const CLS = {
   ridder: {
     n: 'Ridder', hero: 'Heer Aldric van Hoogrand', col: 0x4a78b8, hp: 150, spd: 5.7, wn: 'Zwaard en schild',
     tag: 'Eerste in de slag, laatste die wijkt.',
     bg: 'Aldric was de jongste zoon van een graaf zonder land. Hij leerde vechten op de binnenplaats van Hoogrand en zwoer als jongeling een eed: nooit meer een muur laten vallen. Toen de grensburcht van zijn oom in één nacht werd overrompeld omdat de poortwachter sliep, droeg hij het lichaam van zijn oom drie dagen op zijn rug naar het kerkhof. Sindsdien staat hij vooraan. Zijn schild is gekromd van de krassen, zijn stem draagt over het hele slagveld, en wie achter hem staat, valt niet.',
-    st: [3, 5, 1, 2, 2], lmb: 'Zwaardslag', rmb: 'Schild omhoog (blokkeert)', ab: { q: 'Strijdkreet' }
+    perf: { dps: 58, rng: 3, sup: 2 }, lmb: 'Zwaardslag', rmb: 'Schild omhoog (blokkeert)', ab: { q: 'Strijdkreet' }
   },
   boog: {
     n: 'Boogschutter', hero: 'Wren van de Zwarte Bossen', col: 0x4f9a55, hp: 90, spd: 6.2, wn: 'Lange boog',
     tag: 'Elke pijl een belofte.',
     bg: 'Wren groeide op in de Zwarte Bossen als dochter van een woudwachter. Ze kende elk wildspoor voor ze kon lezen. Toen de jagers van de baron het bos platbrandden voor weidegrond, nam ze een boog van iepenhout en trok naar de burcht: wie het woud verloor, verdedigt voortaan de muren. Ze schiet vanaf de kantelen, rustig en zonder haast, en haar pijlen vinden doelen waar anderen alleen nog van dromen.',
-    st: [4, 1, 5, 3, 1], lmb: 'Pijl spannen en loslaten (houd ingedrukt)', rmb: 'Richten (zoom)', ab: { q: 'Pijlenregen' }
+    perf: { dps: 60, rng: 100, sup: 1 }, lmb: 'Pijl spannen en loslaten (houd ingedrukt)', rmb: 'Richten (zoom)', ab: { q: 'Pijlenregen' }
   },
   moord: {
     n: 'Moordenaar', hero: 'Cassian Vael', col: 0x7a4a9a, hp: 85, spd: 6.6, wn: 'Werpmessen',
     tag: 'Eerlijk vechten is voor wie wil verliezen.',
     bg: 'Cassian stal als kind brood op de markt van Zuidhaven en als volwassene sleutels, brieven en soms levens. Een gildemeester verkocht hem aan de galg, maar de kasteelheer kocht hem vrij voor een prijs die hij nooit heeft verteld. Sindsdien betaalt Cassian zijn schuld met werpmessen: negen aan zijn gordel, elk met een naam. Hij vecht niet eerlijk. Hij vecht om te winnen, en nu doet hij dat voor jullie.',
-    st: [5, 1, 3, 5, 1], lmb: 'Mes werpen', rmb: 'Messenwaaier', ab: { q: 'Schaduwstap' }
+    perf: { dps: 58, rng: 70, sup: 0 }, lmb: 'Mes werpen', rmb: 'Messenwaaier', ab: { q: 'Schaduwstap' }
   },
   tover: {
     n: 'Tovenaar', hero: 'Meester Orlen van Veldmoor', col: 0xc07a30, hp: 80, spd: 5.9, wn: 'Staf van de wijze',
     tag: 'Wetenschap, maar dan met vuur.',
     bg: 'Meester Orlen doceerde zeventien jaar arcane wetenschap aan het Collegium van Veldmoor, tot hij werd geschorst omdat een proefneming een halve toren in de lucht liet vliegen. Hij beweert dat het een succes was. De kasteelheer bood hem een werkplaats en een belegering om op te oefenen, en Orlen heeft nooit gezegd dat hij het niet leuk vindt. Zijn staf gloeit als hij tevreden is.',
-    st: [5, 1, 4, 2, 2], lmb: 'Arcane bol', rmb: 'Vuurbal (gebiedsschade)', ab: { q: 'Vorstnova' }
+    perf: { dps: 48, rng: 88, sup: 0 }, lmb: 'Arcane bol', rmb: 'Vuurbal (gebiedsschade)', ab: { q: 'Vorstnova' }
   },
   lans: {
     n: 'Lansier', hero: 'Marit Ysselde', col: 0xb04a4a, hp: 120, spd: 6.0, wn: 'Lange lans',
     tag: 'Op een lanslengte begint de veiligheid.',
     bg: 'Marit diende twaalf jaar als grenswachter op de noordelijke heuvelkam, waar een lans zwaarder weegt dan een zwaard. Ze leerde dat wie de afstand bewaart, de strijd bewaart: een vijand die niet bij je komt, kan je niet raken. Toen het fort viel waar ze diende, bleef zij als laatste staan, met haar rug tegen een deur en de lans over de drempel. Ze houdt de vijand op een lanslengte, en dat is precies waar hij niet wil zijn.',
-    st: [4, 3, 3, 3, 2], lmb: 'Lansstoot (doorboort twee vijanden)', rmb: 'Zwaaislag', ab: { q: 'Charge' }
+    perf: { dps: 56, rng: 5, sup: 1 }, lmb: 'Lansstoot (doorboort twee vijanden)', rmb: 'Zwaaislag', ab: { q: 'Charge' }
   },
   pries: {
     n: 'Priester', hero: 'Broeder Tobias van Sint-Elmo', col: 0xe8d8a0, hp: 100, spd: 5.9, wn: 'Gewijde staf',
     tag: 'Licht voor wie hem nodig heeft, vuur voor wie hem tegenhoudt.',
     bg: 'Broeder Tobias leefde in het klooster van Sint-Elmo, waar hij zieken verzorgde en brood bakte voor de armen. Toen rovers het klooster plunderden, ontdekte hij dat zijn gebeden meer deden dan troosten: het licht antwoordde. Hij trok mee met de kasteelheer, niet om te doden, zegt hij, maar om te beschermen. De rovers zien dat verschil niet altijd.',
-    st: [2, 3, 3, 3, 5], lmb: 'Heilig licht (schaadt vijanden, geneest bondgenoten)', rmb: 'Genezende puls (herstelt ook muren)', ab: { q: 'Herleven' }
+    perf: { dps: 40, rng: 68, sup: 6 }, lmb: 'Heilig licht (schaadt vijanden, geneest bondgenoten)', rmb: 'Genezende puls (herstelt ook muren)', ab: { q: 'Herleven' }
   },
   zielen: {
     n: 'Zielenmeester', hero: 'Ysolde de Bleke', col: 0x4fd8c4, hp: 85, spd: 6.0, wn: 'Geestlantaarn',
     tag: 'Wie niet vecht, laat anderen vechten.',
     bg: 'Ysolde groeide op in een weeshuis aan de Nevelmeren, waar ze als kind al merkte dat mensen deden wat ze zacht vroeg. Eerst vond ze het griezelig, later nuttig. Een slagveld dwingt haar niet om te vechten: ze heeft geen wapen en wil er ook geen. Ze kijkt een vijand in de ogen, fluistert één woord, en de soldaat die net nog op haar muur afstormde, draait zich om en slaat zijn eigen makkers neer. Ze zegt dat het niets met toverij te maken heeft. De vijand ziet dat anders.',
-    st: [1, 2, 5, 3, 3], lmb: 'Overnemen (een vijand vecht even voor jou)', rmb: 'Razernij (een vijand valt zijn buren aan)', ab: { q: 'Zielband' }
+    perf: { dps: 0, rng: 32, sup: 3 }, lmb: 'Overnemen (een vijand vecht even voor jou)', rmb: 'Razernij (een vijand valt zijn buren aan)', ab: { q: 'Zielband' }
   }
 };
 
@@ -1981,13 +1986,17 @@ class GB {
       const w = this.tv(v[0], v[1], v[2]), cc = cols ? cols[i] : col; this.P.push(w[0], w[1], w[2]); this.N.push(nn[0], nn[1], nn[2]); this.C.push(cc[0], cc[1], cc[2]);
       this.U.push((top ? w[0] : side ? w[2] : w[0]) * sc, (top ? w[2] : w[1]) * sc);
     });
-    ik.push(n, n + 1, n + 2, n, n + 2, n + 3); this.n += 4;
+    const o = this.P.length / 3 - 4, P = this.P, ux = P[(o + 1) * 3] - P[o * 3], uy = P[(o + 1) * 3 + 1] - P[o * 3 + 1], uz = P[(o + 1) * 3 + 2] - P[o * 3 + 2], vx = P[(o + 2) * 3] - P[o * 3], vy = P[(o + 2) * 3 + 1] - P[o * 3 + 1], vz = P[(o + 2) * 3 + 2] - P[o * 3 + 2];
+    if ((uy * vz - uz * vy) * nn[0] + (uz * vx - ux * vz) * nn[1] + (ux * vy - uy * vx) * nn[2] < 0) ik.push(n, n + 2, n + 1, n, n + 3, n + 2); else ik.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    this.n += 4;
   }
   tri(a, b, c, nrm, col) {
     const n = this.n, nn = this.tn(nrm[0], nrm[1], nrm[2]), k = col.k || 0;
     const ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]), top = ay > .6, side = ax > az, sc = k === 2 ? 1 / 1.5 : k === 3 ? 1 / 2 : 1 / 3;
     [a, b, c].forEach(v => { const w = this.tv(v[0], v[1], v[2]); this.P.push(w[0], w[1], w[2]); this.N.push(nn[0], nn[1], nn[2]); this.C.push(col[0], col[1], col[2]); this.U.push((top ? w[0] : side ? w[2] : w[0]) * sc, (top ? w[2] : w[1]) * sc); });
-    this.IK[k].push(n, n + 1, n + 2); this.n += 3;
+    const P = this.P, o = this.P.length / 3 - 3, ux = P[(o + 1) * 3] - P[o * 3], uy = P[(o + 1) * 3 + 1] - P[o * 3 + 1], uz = P[(o + 1) * 3 + 2] - P[o * 3 + 2], vx = P[(o + 2) * 3] - P[o * 3], vy = P[(o + 2) * 3 + 1] - P[o * 3 + 1], vz = P[(o + 2) * 3 + 2] - P[o * 3 + 2];
+    if ((uy * vz - uz * vy) * nn[0] + (uz * vx - ux * vz) * nn[1] + (ux * vy - uy * vx) * nn[2] < 0) this.IK[k].push(n, n + 2, n + 1); else this.IK[k].push(n, n + 1, n + 2);
+    this.n += 3;
   }
   /* kist met middelpunt (x,y,z) en afmetingen; geen onderkant */
   box(x, y, z, w, h, d, hex, j, noBottom) {
@@ -2054,11 +2063,24 @@ function addStruct(gb, s, hpf) {
   switch (s.t) {
     case 'palissade': {
       const sol = (x, z) => { const k = kd(x, z); return k !== 0 && k !== 5; };
-      const rz = (sol(tx, tz - 1) || sol(tx, tz + 1)) && !(sol(tx - 1, tz) || sol(tx + 1, tz));
-      if (rz) gb.push(0, 0, 0, Math.PI / 2, 1);
-      for (let i = 0; i < 6; i++) { const hh = 2.0 + (i % 3) * .2, px = -1.25 + i * .5; gb.cyl(px, 0, 0, .23, hh, WOOD, 6, .21, .25); gb.cyl(px, hh, 0, .21, .5, WOOD, 6, 0); }
-      gb.box(0, .7, .22, 3, .14, .1, WOOD2, .1, true); gb.box(0, 1.6, .22, 3, .14, .1, WOOD2, .1, true);
-      if (rz) gb.pop();
+      const L = sol(tx - 1, tz), Rt = sol(tx + 1, tz), U = sol(tx, tz - 1), D = sol(tx, tz + 1), hz = L || Rt, vt = U || D;
+      const post = (px, pz, i) => { const hh = 2.0 + (i % 3) * .2; gb.cyl(px, 0, pz, .27, hh, WOOD, 6, .25, .25); gb.cyl(px, hh, pz, .25, .5, WOOD, 6, 0); };
+      if (!(hz && vt)) {   // rechte stukken: de palen overlappen en een rugplank dicht elke spleet
+        const rz = vt && !hz;
+        if (rz) gb.push(0, 0, 0, Math.PI / 2, 1);
+        for (let i = 0; i < 6; i++) post(-1.25 + i * .5, 0, i);
+        gb.box(0, .95, 0, 3, 1.9, .14, WOOD2, .08, true);
+        gb.box(0, .7, .22, 3, .14, .1, WOOD2, .1, true); gb.box(0, 1.6, .22, 3, .14, .1, WOOD2, .1, true);
+        if (rz) gb.pop();
+      } else {   // hoek, T-stuk of kruising: in het midden een hoekpaal en vanaf daar een arm naar elke buur
+        let i = 0; post(0, 0, i++);
+        [[1, 0, Rt], [-1, 0, L], [0, 1, D], [0, -1, U]].forEach(a => {
+          if (!a[2]) return; const dx = a[0], dz = a[1];
+          [.5, 1.0, 1.4].forEach(d => post(dx * d, dz * d, i++));
+          if (dx) { gb.box(dx * .75, .95, 0, 1.5, 1.9, .14, WOOD2, .08, true); gb.box(dx * .625, .7, .22, 1.75, .14, .1, WOOD2, .1, true); gb.box(dx * .625, 1.6, .22, 1.75, .14, .1, WOOD2, .1, true); }
+          else { gb.box(0, .95, dz * .75, .14, 1.9, 1.5, WOOD2, .08, true); gb.box(.22, .74, dz * .625, .1, .14, 1.75, WOOD2, .1, true); gb.box(.22, 1.64, dz * .625, .1, .14, 1.75, WOOD2, .1, true); }
+        });
+      }
       break;
     }
     case 'muur': {
@@ -2231,7 +2253,7 @@ function foeGeo(t) {
       gb.tri([-.12, 1.0, .5], [-.04, 1.0, .5], [-.1, 1.32, .5], [0, 0, 1], [.28, .2, .36]); gb.tri([.04, 1.0, .5], [.12, 1.0, .5], [.1, 1.32, .5], [0, 0, 1], [.28, .2, .36]);
       gb.box(-.09, .84, .64, .07, .07, .04, 0xff3030, 0, true); gb.box(.09, .84, .64, .07, .07, .04, 0xff3030, 0, true); gb.box(0, .66, .64, .12, .05, .04, 0xe8e0d0, 0, true);
       [-1, 1].forEach(sg => { const w = c => [c[0] * sg, c[1], c[2]]; gb.tri(w([.2, .75, .25]), w([2.0, 1.1, 0]), w([.25, .75, -.35]), [0, 1, 0], [.34, .24, .44]); gb.tri(w([.25, .75, -.35]), w([2.0, 1.1, 0]), w([1.2, .55, -.8]), [0, 1, 0], [.3, .2, .4]); gb.tri(w([.25, .75, -.35]), w([1.2, .55, -.8]), w([.2, .5, -.6]), [0, 1, 0], [.3, .2, .4]);
-        gb.tri(w([.25, .75, -.35]), w([2.0, 1.1, 0]), w([.2, .75, .25]), [0, -1, 0], [.26, .18, .34]); gb.tri(w([1.2, .55, -.8]), w([2.0, 1.1, 0]), w([.25, .75, -.35]), [0, -1, 0], [.26, .18, .34]); gb.tri(w([.2, .5, -.6]), w([1.2, .55, -.8]), w([.25, .75, -.35]), [0, -1, 0], [.26, .18, .34]); });
+        gb.tri(w([.25, .75, -.35]), w([2.0, 1.1, 0]), w([.2, .75, .25]), [0, -1, 0], [.4, .29, .5]); gb.tri(w([1.2, .55, -.8]), w([2.0, 1.1, 0]), w([.25, .75, -.35]), [0, -1, 0], [.4, .29, .5]); gb.tri(w([.2, .5, -.6]), w([1.2, .55, -.8]), w([.25, .75, -.35]), [0, -1, 0], [.4, .29, .5]); });
       break;
     }
     case 'heler': humanoid(gb, { body: 0xd6e6cc, legs: 0xb8c8b0, hood: 0xe8f0e0, arm: 0xd6e6cc }); gb.box(0, 1.15, .19, .26, .08, .02, 0x40b860, 0, true); gb.box(0, 1.15, .19, .08, .28, .02, 0x40b860, 0, true); gb.cyl(.62, 0, .1, .04, 2.2, WOOD, 4); gb.box(.62, 2.35, .1, .2, .26, .2, 0x80ff90, .04, true); gb.box(.62, 2.52, .1, .26, .05, .26, 0x8a6a3a, 0, true); break;
@@ -2256,21 +2278,94 @@ function foeGeo(t) {
   return FOE_GEO[t] = gb.geo();
 }
 
-/* ---------- spelers (anderen) ---------- */
-const PL_GEO = {};
-function playerGeo(cls) {
-  if (PL_GEO[cls]) return PL_GEO[cls];
-  const c = CLS[cls], gb = new GB(cls.length * 17), col = c.col;
-  const body = { ridder: 0x8a98ae, boog: 0x4f7a42, moord: 0x3a2a48, tover: 0x7a4aa0, lans: 0x9a3a3a, pries: 0xf0e8d0, zielen: 0x1c5a58 }[cls];
-  humanoid(gb, { body, legs: { ridder: 0x55606e, boog: 0x5a4a30, moord: 0x28202e, tover: 0x4a2a70, lans: 0x6a2a2a, pries: 0xd8cfb4, zielen: 0x0f3a3c }[cls], arm: body });
-  if (cls === 'ridder') { gb.cyl(0, 1.74, 0, .24, .3, 0xaab4c4, 6, .2); gb.box(-.5, 1.1, .15, .1, .8, .55, col, 0, true); gb.box(.55, 1.05, .1, .08, .9, .08, 0xdddddd, 0, true); }
-  if (cls === 'boog') { gb.box(0, 1.8, -.02, .42, .44, .42, 0x3a5a2e, .05, true); gb.box(-.55, 1.1, .2, .06, 1.2, .06, WOOD, 0, true); gb.box(.12, 1.2, -.22, .2, .6, .14, 0x5a3a20, 0, true); }
-  if (cls === 'moord') { gb.box(0, 1.76, -.02, .42, .42, .42, 0x241a2e, .05, true); gb.box(0, 1.0, .19, .62, .1, .04, 0xc09030, 0, true); }
-  if (cls === 'tover') { gb.cyl(0, 1.8, 0, .3, .8, 0x6a3a90, 6, 0); gb.box(.55, 1.0, .1, .06, 1.9, .06, WOOD, 0, true); gb.cyl(.55, 2.0, .1, .16, .2, 0xff9a40, 6); }
-  if (cls === 'lans') { gb.cyl(0, 1.74, 0, .22, .24, 0x9a9aa4, 6, .18); gb.cyl(.55, 0, .1, .04, 2.8, WOOD, 4); gb.tri([.48, 2.8, .1], [.62, 2.8, .1], [.55, 3.15, .1], [0, 0, 1], [.85, .85, .9]); }
-  if (cls === 'pries') { gb.box(0, 1.15, 0, .72, .8, .4, 0xf0e8d0, .04, true); gb.box(.55, 1.0, .1, .06, 1.7, .06, WOOD, 0, true); gb.box(.55, 1.95, .1, .3, .06, .06, 0xe8c050, 0, true); gb.box(.55, 1.95, .1, .06, .3, .06, 0xe8c050, 0, true); }
-  if (cls === 'zielen') { gb.box(0, 1.1, 0, .74, .86, .42, 0x1c5a58, .04, true); gb.box(0, 1.8, -.04, .46, .5, .46, 0x123c3e, .05, true); gb.box(0, 1.78, .16, .28, .16, .05, 0x7af0dc, 0, true); gb.box(.55, 1.05, .1, .06, 2.0, .06, WOOD, 0, true); gb.box(.55, 2.2, .1, .22, .22, .22, 0x4fd8c4, 0, true); gb.box(.55, 2.2, .1, .1, .1, .24, 0xffffff, 0, true); }
-  return PL_GEO[cls] = gb.geo();
+/* ---------- spelers (anderen) ----------
+   Elke klasse heeft een eigen uitrusting. Wie meespeelt herken je aan een eigen accentkleur (cape, sjerp, wimpel),
+   huidskleur en haar, zodat twee ridders naast elkaar toch verschillen. De benen zijn aparte meshes en zwaaien mee bij het lopen. */
+const PL_ACC = [0xd24a4a, 0x3f86e0, 0xe8c030, 0x46b866, 0xb868e0, 0xf08a38];
+const PL_SKIN = [0xf0c8a0, 0xd9ac86, 0xb98562, 0x8a5a3c], PL_HAIR = [0x4a3222, 0x1c1c20, 0xc8a050, 0xa04a20, 0xd0d0d4];
+const PL_LEGS = { ridder: [0x55606e, 0x3a424e], boog: [0x5a4a30, 0x3a2a18], moord: [0x28202e, 0x16121c], lans: [0x6a6e76, 0x3a3e46] };   // [broek, laars]
+const PL_GEO = {}, PL_LG = {};
+const shade = (hex, f) => (clamp(Math.round(((hex >> 16) & 255) * f), 0, 255) << 16) | (clamp(Math.round(((hex >> 8) & 255) * f), 0, 255) << 8) | clamp(Math.round((hex & 255) * f), 0, 255);
+function legGeo(cls) {
+  if (PL_LG[cls]) return PL_LG[cls];
+  const c = PL_LEGS[cls], gb = new GB(cls.length * 5 + 3);
+  gb.box(0, -.3, 0, .2, .6, .22, c[0], .04, true); gb.box(0, -.69, .02, .23, .3, .3, c[1], .04, true); gb.box(0, -.55, 0, .25, .07, .26, c[1], .03, true);
+  return PL_LG[cls] = gb.geo();
+}
+function playerGeo(cls, id) {
+  id = Math.max(1, id | 0); const key = cls + '|' + id; if (PL_GEO[key]) return PL_GEO[key];
+  const c = CLS[cls], gb = new GB(cls.length * 17 + id), col = c.col, acc = PL_ACC[(id - 1) % 6], skin = PL_SKIN[(id * 3 + 1) % 4], hair = PL_HAIR[(id * 5 + 2) % 5];
+  const B = (x, y, z, w, h, d, hex, j) => gb.box(x, y, z, w, h, d, hex, j == null ? .04 : j, true), CY = (x, y, z, r, h, hex, seg, rt) => gb.cyl(x, y, z, r, h, hex, seg || 8, rt);
+  const GOLD = 0xd8b048, DARK = 0x1a1a22, robe = cls === 'tover' || cls === 'pries' || cls === 'zielen';
+  const o = {
+    ridder: { body: 0x8a98ae, arm: 0x7a889e, hand: 0x6a7686, belt: 0x4a3220 }, boog: { body: 0x4f7a42, arm: 0x4f7a42, hand: skin, belt: 0x4a3220 },
+    moord: { body: 0x2e2438, arm: 0x2e2438, hand: 0x1c1a22, belt: 0x1a1418 }, tover: { body: 0x7a4aa0, arm: 0x7a4aa0, hand: skin, belt: GOLD },
+    lans: { body: 0x8a8f98, arm: 0x7c8088, hand: 0x6a6e76, belt: 0x4a3220 }, pries: { body: 0xf0e8d0, arm: 0xf0e8d0, hand: skin, belt: GOLD },
+    zielen: { body: 0x1c5a58, arm: 0x1c5a58, hand: 0x8ad8cc, belt: 0x0f3a3c }
+  }[cls];
+  // romp, armen, handen, hals
+  B(0, 1.15, 0, .62, .72, .36, o.body, .05); B(-.4, 1.15, 0, .16, .62, .2, o.arm, .05); B(.4, 1.15, 0, .16, .62, .2, o.arm, .05);
+  B(-.4, .78, .02, .13, .13, .15, o.hand, .03); B(.4, .78, .02, .13, .13, .15, o.hand, .03); B(0, 1.55, 0, .16, .1, .16, shade(skin, .92), .03);
+  // hoofd met gezicht (+z is voren)
+  B(0, 1.7, 0, .34, .34, .34, skin, .03);
+  B(-.085, 1.72, .172, .06, .05, .014, DARK, 0); B(.085, 1.72, .172, .06, .05, .014, DARK, 0); B(0, 1.67, .185, .05, .08, .035, shade(skin, .86), 0); B(0, 1.6, .172, .1, .022, .014, 0x8a4a3a, 0);
+  // riem
+  B(0, .86, 0, .66, .08, .4, o.belt, .03); B(0, .86, .205, .09, .09, .02, GOLD, 0);
+  const hairdo = () => { B(0, 1.9, -.01, .37, .1, .37, hair, .05); B(0, 1.74, -.17, .37, .3, .06, hair, .05); B(-.18, 1.8, 0, .03, .2, .3, hair, .05); B(.18, 1.8, 0, .03, .2, .3, hair, .05); B(0, 1.8, .168, .36, .05, .02, hair, .05); };
+  const hood = (hc, w) => { B(0, 1.92, -.02, w, .14, w, hc, .04); B(0, 1.73, -.19, w, .5, .1, hc, .04); B(-(w / 2 - .02), 1.75, 0, .05, .42, w - .04, hc, .04); B((w / 2 - .02), 1.75, 0, .05, .42, w - .04, hc, .04); };
+  const staff = (x, hex) => B(x, 1.05, .12, .06, 1.95, .06, hex || WOOD, 0);
+  if (cls === 'ridder') {
+    B(-.42, 1.5, 0, .26, .12, .32, 0xaab4c4, .03); B(.42, 1.5, 0, .26, .12, .32, 0xaab4c4, .03); B(-.43, 1.43, 0, .22, .07, .28, 0x7a8698, .03); B(.43, 1.43, 0, .22, .07, .28, 0x7a8698, .03);
+    B(0, 1.1, .19, .42, .64, .03, 0x4a78b8, .03); B(0, 1.2, .21, .05, .3, .012, 0xf0f0f4, 0); B(0, 1.26, .21, .2, .05, .012, 0xf0f0f4, 0); B(0, 1.1, -.19, .42, .64, .03, 0x3a62a0, .03);
+    B(0, 1.0, -.26, .54, .98, .045, acc, .04); B(0, 1.5, -.22, .6, .09, .1, shade(acc, .8), .04);   // cape in je eigen kleur
+    CY(0, 1.66, 0, .23, .3, 0xaab4c4, 8, .2); B(0, 1.74, .212, .3, .05, .02, DARK, 0); B(0, 1.68, .215, .045, .16, .02, 0x7a8698, 0); B(0, 2.04, -.02, .06, .16, .36, 0xc03030, .05); B(0, 2.0, .12, .06, .08, .14, 0xc03030, .05);
+    B(-.58, 1.1, .12, .08, .68, .46, col, .03); B(-.6, 1.1, .12, .05, .16, .16, GOLD, 0); B(-.58, 1.46, .12, .09, .05, .48, 0xd8dce2, 0); B(-.58, .74, .12, .09, .05, .48, 0xd8dce2, 0);   // schild
+    B(.54, 1.62, .13, .07, .9, .02, 0xe4e8ee, 0); B(.54, 1.1, .13, .28, .05, .06, GOLD, 0); B(.54, .98, .13, .05, .18, .05, 0x5a3a20, 0);       // zwaard omhoog
+  } else if (cls === 'boog') {
+    B(0, 1.2, .19, .5, .5, .03, 0x6a4a2c, .04); B(-.12, 1.2, .21, .04, .5, .012, 0x4a3220, 0); B(.12, 1.2, .21, .04, .5, .012, 0x4a3220, 0);
+    B(-.4, .94, 0, .17, .14, .21, 0x6a4a2c, .04); B(.4, .94, 0, .17, .14, .21, 0x6a4a2c, .04); B(.28, .82, .15, .14, .15, .1, 0x5a3a20, .04); B(.28, .9, .16, .15, .04, .11, 0x3a2a18, 0);
+    hairdo(); B(0, 1.92, -.02, .42, .12, .42, 0x3a5a2e, .04); B(0, 1.73, -.2, .42, .5, .08, 0x3a5a2e, .04); B(-.2, 1.78, 0, .04, .32, .34, 0x3a5a2e, .04); B(.2, 1.78, 0, .04, .32, .34, 0x3a5a2e, .04); B(.18, 2.02, -.06, .035, .22, .12, 0xe8e0d0, 0); B(.18, 2.1, -.06, .035, .06, .1, 0xd04040, 0);
+    B(0, 1.5, 0, .44, .1, .42, acc, .04); B(.1, 1.3, -.2, .14, .5, .04, acc, .04);                       // sjaal in je eigen kleur
+    B(.14, 1.2, -.27, .16, .62, .15, 0x6a4a2c, .04); [-.04, .03, .1].forEach(dx => { B(.14 + dx, 1.58, -.27, .025, .14, .025, 0xeeeeee, 0); B(.14 + dx, 1.5, -.27, .025, .04, .026, 0xd04040, 0); });   // pijlenkoker
+    for (let i = 0; i < 7; i++) { const t = i / 6, y = .48 + t * 1.3, z = .2 + Math.sin(t * Math.PI) * .13; B(-.6, y, z, .04, .24, .05, 0x7a5a30, .04); }   // gebogen boog
+    B(-.6, 1.13, .22, .014, 1.3, .014, 0xe8e0c8, 0); B(-.6, 1.13, .2, .06, .14, .07, 0x3a2a18, 0);
+  } else if (cls === 'moord') {
+    hairdo(); hood(0x241a2e, .44); B(0, 1.62, .176, .34, .16, .02, 0x1c1a22, 0); B(-.085, 1.745, .18, .075, .035, .012, 0xe8f2ff, 0); B(.085, 1.745, .18, .075, .035, .012, 0xe8f2ff, 0);   // masker en lichtende ogen
+    for (let i = 0; i < 6; i++) { const x = -.25 + i * .1, y = 1.42 - i * .1; B(x, y, .195, .11, .1, .02, 0x5a3a20, .03); if (i % 2) B(x + .005, y, .212, .035, .08, .015, 0xc8ccd2, 0); }   // bandelier met werpmessen
+    B(0, 1.0, -.2, .56, .92, .04, 0x1c1626, .04); B(0, .56, -.2, .58, .07, .05, acc, .04); B(0, 1.5, -.02, .62, .1, .4, 0x1c1626, .04);      // mantel met zoom in je eigen kleur
+    B(-.32, .8, .1, .04, .3, .04, 0xc8ccd2, 0); B(.32, .8, .1, .04, .3, .04, 0xc8ccd2, 0); B(-.32, .62, .1, .06, .08, .06, 0x5a3a20, 0); B(.32, .62, .1, .06, .08, .06, 0x5a3a20, 0); B(0, .86, .212, .62, .06, .016, GOLD, 0);
+  } else if (cls === 'tover') {
+    CY(0, .06, 0, .46, .82, 0x7a4aa0, 8, .33); CY(0, .06, 0, .47, .07, GOLD, 8, .465); B(-.14, .04, .22, .2, .1, .28, 0x2a1a38, 0); B(.14, .04, .22, .2, .1, .28, 0x2a1a38, 0);
+    B(-.42, 1.15, 0, .22, .6, .26, 0x7a4aa0, .04); B(.42, 1.15, 0, .22, .6, .26, 0x7a4aa0, .04); B(-.42, .86, 0, .24, .07, .28, GOLD, 0); B(.42, .86, 0, .24, .07, .28, GOLD, 0);
+    B(0, .9, 0, .68, .1, .42, acc, .04); B(.18, .62, .22, .11, .42, .03, acc, .04); B(0, 1.5, 0, .5, .1, .4, 0x5a2e80, .04);                          // sjerp in je eigen kleur
+    hairdo(); B(0, 1.55, .17, .26, .2, .08, 0xe8e8ee, .03); B(0, 1.42, .19, .18, .16, .06, 0xe8e8ee, .03); B(0, 1.34, .2, .1, .1, .05, 0xdcdce4, .03);   // baard
+    CY(0, 1.84, 0, .44, .05, 0x5a2e80, 8, .4); CY(0, 1.88, 0, .27, .62, 0x6a3a90, 8, .03); CY(0, 1.89, 0, .285, .08, GOLD, 8, .275); B(0, 1.99, .235, .08, .08, .02, GOLD, 0);
+    staff(.56); CY(.56, 2.0, .12, .14, .22, 0xff9a40, 6, .1); B(.56, 1.99, .12, .24, .04, .04, GOLD, 0); B(-.3, .8, .12, .2, .24, .08, 0x7a2020, .03); B(-.3, .8, .165, .05, .06, .02, GOLD, 0);
+  } else if (cls === 'lans') {
+    B(-.4, 1.5, 0, .24, .1, .3, 0x8a8f98, .03); B(.4, 1.5, 0, .24, .1, .3, 0x8a8f98, .03);
+    B(0, .98, .19, .46, .46, .03, 0x9a3a3a, .03); B(0, 1.13, .19, .44, .3, .03, 0x9a3a3a, .03); B(0, 1.06, .212, .07, .6, .012, 0xf0f0e8, 0); B(0, 1.3, .212, .3, .05, .012, 0xf0f0e8, 0);
+    B(0, 1.1, -.19, .44, .64, .03, 0x9a3a3a, .03); B(0, .95, -.24, .52, .72, .045, acc, .04);                                   // korte cape in je eigen kleur
+    hairdo(); CY(0, 1.78, 0, .23, .22, 0x9a9aa4, 8, .2); B(-.2, 1.68, .02, .04, .24, .3, 0x8a8a94, .03); B(.2, 1.68, .02, .04, .24, .3, 0x8a8a94, .03); B(0, 1.74, .2, .04, .2, .03, 0x8a8a94, 0); B(0, 2.07, -.02, .07, .16, .42, 0xb03030, .05);
+    B(-.55, 1.05, .12, .08, .46, .46, 0x9a3a3a, .03); B(-.58, 1.05, .12, .05, .14, .14, 0xd0d0d8, 0); B(-.55, 1.3, .12, .09, .05, .48, 0xd0d0d8, 0);
+    CY(.56, 0, .12, .04, 2.85, WOOD, 4); gb.tri([.49, 2.85, .12], [.63, 2.85, .12], [.56, 3.2, .12], [0, 0, 1], [.85, .85, .9]); B(.56, 1.12, .12, .08, .05, .08, GOLD, 0); B(.68, 2.62, .12, .24, .18, .02, acc, .03);   // wimpel in je eigen kleur
+  } else if (cls === 'pries') {
+    CY(0, .06, 0, .47, .84, 0xf0e8d0, 8, .33); CY(0, .06, 0, .48, .06, GOLD, 8, .475); B(-.14, .04, .22, .2, .1, .28, 0x8a6a40, 0); B(.14, .04, .22, .2, .1, .28, 0x8a6a40, 0);
+    B(-.12, .98, .2, .13, .9, .03, 0xb02828, .03); B(.12, .98, .2, .13, .9, .03, 0xb02828, .03); B(-.12, .56, .205, .13, .07, .032, GOLD, 0); B(.12, .56, .205, .13, .07, .032, GOLD, 0);
+    B(0, 1.32, .214, .05, .22, .012, GOLD, 0); B(0, 1.36, .214, .16, .05, .012, GOLD, 0);
+    B(0, 1.5, 0, .74, .1, .44, acc, .04); B(-.4, 1.2, 0, .18, .08, .22, GOLD, 0); B(.4, 1.2, 0, .18, .08, .22, GOLD, 0);                // schoudermantel in je eigen kleur
+    hairdo(); B(0, 1.92, -.02, .4, .12, .4, 0xf0e8d0, .04); B(0, 1.73, -.19, .4, .46, .08, 0xf0e8d0, .04); B(0, 1.83, .18, .36, .04, .02, GOLD, 0);
+    staff(.56, 0x8a6a40); B(.56, 2.0, .12, .3, .07, .07, GOLD, 0); B(.56, 2.0, .12, .07, .34, .07, GOLD, 0); B(-.3, .8, .12, .18, .22, .07, 0x8a2020, .03); B(-.3, .8, .16, .05, .12, .02, GOLD, 0);
+  } else if (cls === 'zielen') {
+    CY(0, .06, 0, .47, .84, 0x1c5a58, 8, .33); CY(0, .06, 0, .48, .1, 0x2a8a84, 8, .47); [-.3, -.1, .12, .3].forEach((x, i) => B(x, .0, .36 - Math.abs(x) * .4, .1, .12 + (i % 2) * .08, .02, 0x2a8a84, 0));
+    B(-.42, 1.15, 0, .2, .64, .24, 0x1c5a58, .04); B(.42, 1.15, 0, .2, .64, .24, 0x1c5a58, .04);
+    for (let i = 0; i < 6; i++) { const x = -.26 + i * .1, y = 1.46 - i * .11; B(x, y, .195, .11, .09, .02, acc, .03); if (i % 2) B(x, y, .212, .05, .05, .014, 0x8afff0, 0); }   // zielenband in je eigen kleur
+    B(0, 1.5, 0, .5, .1, .4, 0x123c3e, .04); B(0, .86, .205, .09, .09, .02, 0x8afff0, 0);
+    hood(0x123c3e, .48); B(0, 1.69, .2, .31, .29, .03, 0x061416, 0); B(-.09, 1.72, .217, .09, .06, .014, 0xb8fff6, 0); B(.09, 1.72, .217, .09, .06, .014, 0xb8fff6, 0);        // schaduwgezicht met gloeiende ogen
+    [[-.62, 1.95, .1], [.7, 2.3, -.12], [-.4, 2.25, -.1]].forEach(w => B(w[0], w[1], w[2], .1, .1, .1, 0x70ffd8, 0));                           // zwevende zielen
+    staff(.56, 0x4a3a2c); B(.56, 2.2, .12, .26, .05, .05, 0x2a2a30, 0); B(.56, 2.2, .12, .05, .26, .05, 0x2a2a30, 0); B(.56, 2.2, .12, .17, .17, .17, 0x4fd8c4, 0); B(.56, 2.2, .12, .08, .08, .2, 0xffffff, 0);
+    B(.3, .68, .12, .12, .02, .12, 0x2a2a30, 0); B(.3, .58, .12, .12, .18, .12, 0x4fd8c4, 0);                                                      // zielenlantaarn aan de riem
+  }
+  return PL_GEO[key] = { body: gb.geo(), leg: robe ? null : legGeo(cls) };
 }
 
 /* ---------- wapens in first-person ---------- */
@@ -2291,9 +2386,9 @@ function weaponModel(cls) {
     const st = mk(s, 'off'); st.position.set(.0, -.12, -.5);
   } else if (cls === 'moord') {
     const a = new GB(5); a.box(0, 0, 0, .05, .04, .14, 0x2a2a2e, 0, true); a.box(0, 0, -.12, .06, .06, .08, 0x5a3a20, 0, true); a.tri([-.025, 0, .07], [.025, 0, .07], [0, 0, .3], [0, 1, 0], [.85, .86, .9]); a.box(0, 0, .15, .03, .03, .2, 0xc8ccd2, 0, true); hand(a, 0, -.04, -.1);
-    const b = mk(a, 'main'); b.position.set(.3, -.22, -.5); b.rotation.set(-.15, -.1, 0);
+    const b = mk(a, 'main'); b.position.set(.3, -.22, -.5); b.rotation.set(-.15, Math.PI - .1, 0);
     const s = new GB(6); s.box(0, 0, 0, .05, .04, .14, 0x2a2a2e, 0, true); s.box(0, 0, .15, .03, .03, .2, 0xc8ccd2, 0, true); hand(s, 0, -.04, -.1);
-    const st = mk(s, 'off'); st.position.set(-.3, -.24, -.5); st.rotation.set(-.15, .1, 0);
+    const st = mk(s, 'off'); st.position.set(-.3, -.24, -.5); st.rotation.set(-.15, Math.PI + .1, 0);
   } else if (cls === 'tover') {
     const a = new GB(7); a.box(0, 0, 0, .05, .05, 1.4, 0x6a4a28, .05, true); a.cyl(0, .02, -.78, .13, .04, 0x3a2a18, 6); a.box(0, 0, .75, .15, .15, .15, 0xff9a40, 0, true); hand(a, 0, -.02, .0); hand(a, 0, -.02, .3);
     const b = mk(a, 'main'); b.position.set(.34, -.3, -.65); b.rotation.set(.5, Math.PI + .05, 0);
@@ -2314,8 +2409,10 @@ function weaponModel(cls) {
   }
   return g;
 }
-const WMAT = new THREE.MeshLambertMaterial({ vertexColors: true });
-const VMMAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xb4b4b4 });   // wapen in beeld: iets minder fel verlicht
+const HMAT = new THREE.MeshLambertMaterial({ vertexColors: true });   // heuvels: alleen van boven te zien
+const WMAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });   // vijanden, spelers, projectielen en bouwwerken: geen doorkijk bij vleugels, vlaggen, daken of open onderkanten
+const DMAT = WMAT;
+const VMMAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xb4b4b4, side: THREE.DoubleSide });   // wapen in beeld: iets minder fel verlicht
 
 /* ---------- procedurele texturen (klein en eenmalig getekend) ---------- */
 function texCanvas(sz, fn) { const c = document.createElement('canvas'); c.width = c.height = sz; fn(c.getContext('2d'), sz); return c; }
@@ -2365,7 +2462,7 @@ function gfxTex() {
 /* materiaal per soort: 0 effen, 1 steen, 2 hout, 3 dakpannen */
 function sMats() {
   if (SMATS) return SMATS; const T = gfxTex();
-  SMATS = [WMAT, new THREE.MeshLambertMaterial({ vertexColors: true, map: T.stone }), new THREE.MeshLambertMaterial({ vertexColors: true, map: T.wood }), new THREE.MeshLambertMaterial({ vertexColors: true, map: T.roof })];
+  const ds = THREE.DoubleSide; SMATS = [DMAT, new THREE.MeshLambertMaterial({ vertexColors: true, map: T.stone, side: ds }), new THREE.MeshLambertMaterial({ vertexColors: true, map: T.wood, side: ds }), new THREE.MeshLambertMaterial({ vertexColors: true, map: T.roof, side: ds })];
   return SMATS;
 }
 /* mesh van een GB; met schaduwen als de kwaliteit dat toelaat */
@@ -2422,7 +2519,7 @@ function buildSky() {
   // verre heuvels
   const hg = new GB(53), H = seeded(9);
   for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2 + H() * .2, d = 330 + H() * 80, r = 55 + H() * 60; hg.cyl(CX0 + Math.sin(a) * d, -4, CX0 + Math.cos(a) * d, r, 28 + H() * 38, H() < .5 ? 0x5b8a4c : 0x4f7d49, 9, r * .22, .15); }
-  VW.hills = new THREE.Mesh(hg.geo(), WMAT); VW.scene.add(VW.hills);
+  VW.hills = new THREE.Mesh(hg.geo(), HMAT); VW.scene.add(VW.hills);
   setSkyColors(0);
 }
 function setSkyColors(m, ek) {
@@ -2519,7 +2616,7 @@ function rebuildCastle() {
     if (s.t !== 'poort') return; const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE;
     const rot = (s.rot | 0) & 1 ? Math.PI / 2 : 0;
     const grp = new THREE.Group(); grp.position.set(cx, 0, cz); grp.rotation.y = rot;
-    const a = new THREE.Mesh(leaf, WMAT), b = new THREE.Mesh(leaf, WMAT); a.position.x = -1.0; b.position.x = 1.0; b.rotation.y = Math.PI; b.scale.x = 1; grp.add(a); grp.add(b);
+    const a = new THREE.Mesh(leaf, DMAT), b = new THREE.Mesh(leaf, DMAT); a.position.x = -1.0; b.position.x = 1.0; b.rotation.y = Math.PI; b.scale.x = 1; grp.add(a); grp.add(b);
     grp.userData = { a, b, x: cx, z: cz, open: 0, s }; gg.add(grp);
   });
   VW.gates = gg; VW.scene.add(gg);
@@ -2528,7 +2625,7 @@ function bridgeLeafGeo() { const gb = new GB(9); gb.box(0, .1, 1.5, 2.6, .12, 2.
 function addBridge(gg, s) {
   const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE, best = DIRS4[(s.rot | 0) & 3];
   const grp = new THREE.Group(); grp.position.set(cx + best[0] * TILE / 2, .02, cz + best[1] * TILE / 2); grp.rotation.y = Math.atan2(-best[0], -best[1]);
-  if (!VW.brLeaf) VW.brLeaf = bridgeLeafGeo(); const leaf = new THREE.Mesh(VW.brLeaf, WMAT); leaf.castShadow = true; grp.add(leaf);
+  if (!VW.brLeaf) VW.brLeaf = bridgeLeafGeo(); const leaf = new THREE.Mesh(VW.brLeaf, DMAT); leaf.castShadow = true; grp.add(leaf);
   grp.userData = { bridge: 1, leaf, x: cx, z: cz, open: 0, s }; gg.add(grp);
 }
 function updateGates(dt) {
@@ -2648,12 +2745,13 @@ function updEntities(dt) {
   G.players.forEach((p, id) => {
     if (id === G.me || p.left) return; const cls = p.weapons[p.wi] || p.cls || 'ridder'; let m = VW.pls.get(id);
     if (m && m.userData.cls !== cls) { VW.scene.remove(m); VW.pls.delete(id); m = null; }
-    if (!m) { m = new THREE.Group(); const b = new THREE.Mesh(playerGeo(cls), WMAT); b.name = 'b'; m.add(b); const nm = nameSprite(p.name, '#ffffff'); nm.position.y = 2.5; m.add(nm); const hb = mkBar(1.2); hb.position.y = 2.25; hb.userData.b.material.color.setHex(0x40d060); m.add(hb); m.userData = { cls, px: p.x, pz: p.z, py: p.y, ph: 0, hb, tilt: 0, b }; m.position.set(p.x, p.y, p.z); VW.scene.add(m); VW.pls.set(id, m); }
+    if (!m) { m = new THREE.Group(); const sk = playerGeo(cls, p.id), b = new THREE.Mesh(sk.body, WMAT); b.name = 'b'; m.add(b); const lg = sk.leg ? [-1, 1].map(sd => { const l = new THREE.Mesh(sk.leg, WMAT); l.position.set(sd * .16, .84, 0); b.add(l); return l; }) : null; const nm = nameSprite(p.name, '#ffffff'); nm.position.y = 2.5; m.add(nm); const hb = mkBar(1.2); hb.position.y = 2.25; hb.userData.b.material.color.setHex(0x40d060); m.add(hb); m.userData = { cls, px: p.x, pz: p.z, py: p.y, ph: 0, hb, tilt: 0, b, lg }; m.position.set(p.x, p.y, p.z); VW.scene.add(m); VW.pls.set(id, m); }
     const u = m.userData, dx = p.x - u.px, dz = p.z - u.pz, mv = Math.hypot(dx, dz) / Math.max(dt, .001);
     u.px += dx * k; u.pz += dz * k; u.py += (p.y - u.py) * k; m.position.set(u.px, u.py, u.pz);
     m.rotation.y = p.yaw; u.ph += dt * Math.min(10, 2 + mv * 1.5);
     const sw = (p.swT || 0) > VW.t; u.tilt = lerp(u.tilt, sw ? .6 : 0, Math.min(1, dt * 16));
     u.twist = lerp(u.twist || 0, sw ? (p.swAlt ? .65 : -.65) : 0, Math.min(1, dt * 18)); u.b.rotation.y = p.down ? 0 : u.twist; u.b.rotation.x = p.down ? -1.5 : u.tilt; u.b.position.y = p.down ? .25 : Math.abs(Math.sin(u.ph)) * .06 * Math.min(1, mv / 2);
+    if (u.lg) { const a = p.down ? 0 : Math.sin(u.ph) * .75 * Math.min(1, mv / 2.5); u.lg[0].rotation.x = a; u.lg[1].rotation.x = -a; }   // benen zwaaien bij het lopen
     setBar(u.hb, p.hp / p.mhp, 0x40d060); u.hb.visible = !p.down; if (p.down) { u.hb.visible = false; }
   });
 }
@@ -2886,7 +2984,7 @@ function vmUpdate(dt, me) {
     const c = me.charge || 0; if (off) { off.position.z += c * .32; off.position.x -= c * .02; } if (main) main.rotation.y += c * .12;
     if (u < .2) { off.visible = false; main.position.z += .04 * (1 - u / .2); } else off.visible = true;
   } else if (cls === 'moord') {
-    if (u < .22) { const s = Math.sin(u / .22 * Math.PI); main.rotation.x = main.userData.br.x - s * 1.0; main.position.z -= s * .25; main.position.y += s * .12; if (k === 'rmb' || k === 'spin') { off.rotation.x -= s * 1.0; off.position.z -= s * .25; } }
+    if (u < .22) { const s = Math.sin(u / .22 * Math.PI); main.rotation.x = main.userData.br.x + s * .8; main.position.z -= s * .2; main.position.y += s * .08; if (k === 'rmb' || k === 'spin') { off.rotation.x += s * .8; off.position.z -= s * .2; } }
   } else if (cls === 'tover') {
     if (u < .32) { const s = Math.sin(u / .32 * Math.PI); main.rotation.x = main.userData.br.x - s * .5; main.position.z -= s * .2; if (orb) orb.scale.setScalar(1 + s * 1.6); } else if (orb) orb.scale.setScalar(1 + Math.sin(VW.t * 5) * .1);
     if (orb) orbTip(main, orb, 1.02);
@@ -3289,6 +3387,7 @@ function sendInput(force) {
 function keyDown(e) {
   if (!GM.inGame) return; const k = e.code;
   if (GM.chatOpen) { if (k === 'Escape') uiChatClose(); return; }
+  if (GM.soft && !GM.locked && !GM.touch && G.view === 'fp' && k !== 'Escape' && !G.over) $('cv').requestPointerLock();   // een toets telt als gebaar: muis meteen vangen na de wavestart
   if (k === 'Enter') { uiChatOpen(); e.preventDefault(); return; }
   GM.keys[k] = true; const p = ME(); if (!p) return;
   if (k === 'Tab') { e.preventDefault(); uiScore(true); return; }
@@ -3443,7 +3542,7 @@ function onEvents(evs) {
     fxEvent(ev);
     if (typeof sfxEvent === 'function') sfxEvent(ev);
     switch (ev.k) {
-      case 'wave': { const E = ev.evt ? EVENTS[ev.evt] : null, B = ev.boss && ev.bt && EN[ev.bt] ? EN[ev.bt] : null; if (E) G.event = G.event || { id: ev.evt, wa: ev.wa || 0 }; uiBanner('Wave ' + ev.w, B ? B.n + ' nadert!' : ev.boss ? 'Een baas nadert!' : ev.n + ' vijanden komen eraan', (E ? E.ic + ' ' + E.n + ': ' + E.s : '') + (B && BOSSTIP[ev.bt] ? (E ? ' · ' : '') + BOSSTIP[ev.bt] : '')); } if (G.view === 'build') setView('fp'); GM.charge = 0; if (!GM.locked && document.pointerLockElement == null) uiLockHint(true); break;
+      case 'wave': { const E = ev.evt ? EVENTS[ev.evt] : null, B = ev.boss && ev.bt && EN[ev.bt] ? EN[ev.bt] : null; if (E) G.event = G.event || { id: ev.evt, wa: ev.wa || 0 }; uiBanner('Wave ' + ev.w, B ? B.n + ' nadert!' : ev.boss ? 'Een baas nadert!' : ev.n + ' vijanden komen eraan', (E ? E.ic + ' ' + E.n + ': ' + E.s : '') + (B && BOSSTIP[ev.bt] ? (E ? ' · ' : '') + BOSSTIP[ev.bt] : '')); } if (G.view === 'build') setView('fp'); GM.charge = 0; if (!GM.locked && document.pointerLockElement == null && !GM.touch) GM.soft = performance.now(); break;
       case 'bmsg': uiToast(ev.m); break;
       case 'tspec': { const q = WD.structs.get(ev.id); if (q && GM.role === 'client') { /* sp volgt met de bouwlijst */ } if (typeof achEvent === 'function') achEvent({ k: 'tspec' }); break; }
       case 'ignite': if (typeof achEvent === 'function') achEvent({ k: 'ignite', n: ev.n | 0 }); break;
@@ -3584,6 +3683,7 @@ function touchInit() {
   const tap = (id, fn) => { $(id).addEventListener('click', e => { e.stopPropagation(); fn(); }); };
   tap('tBuild', () => setView('build'));
   tap('tPause', () => { GM.menuOpen = true; });
+  tap('tFs', () => fsToggle());
   tap('tChat', () => uiChatOpen());
   tap('tPing', () => doPing(''));
   tap('tQm', () => qmShow(!PNG.qm));
@@ -3655,7 +3755,22 @@ const UIS = { cur: null, pickCls: 'ridder', name: '', shopW: 0, avail: null, msg
 const UI = { cache: {}, sig: '', miniT: 0, teamT: 0, chatT: 0, ab: {}, wsig: '', perkSig: '', lastHp: 0, vig: 0, cacheCv: null, cacheSv: -1, bannerT: 0, lockHint: false };
 const OPT = { sens: 1, vol: .5, sound: true };
 const MODE = /[?&]local\b/.test(location.search) ? 'local' : 'peer';
-function loadOpt() { try { Object.assign(OPT, JSON.parse(localStorage.getItem('burchtwacht.opt') || '{}')); } catch (e) { /* negeren */ } SND.on = OPT.sound; SND.vol = OPT.vol; GM.sens = .0022 * OPT.sens; }
+function loadOpt() { try { Object.assign(OPT, JSON.parse(localStorage.getItem('burchtwacht.opt') || '{}')); } catch (e) { /* negeren */ } if (OPT.autofs === undefined) OPT.autofs = true; SND.on = OPT.sound; SND.vol = OPT.vol; GM.sens = .0022 * OPT.sens; }
+/* ---------- volledig scherm ---------- */
+const fsEl = () => document.documentElement;
+const fsOk = () => { const d = document, e = fsEl(); return !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !!(e.requestFullscreen || e.webkitRequestFullscreen); };
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const isIphone = () => /iPhone|iPod/.test(navigator.userAgent) && !fsOk();
+function fsToggle() {
+  if (!fsOk()) { uiToast(isIphone() ? 'Op iPhone kan dat niet in de browser: tik op Deel en kies "Zet op beginscherm", dan opent het spel schermvullend.' : 'Volledig scherm wordt hier niet ondersteund.', 'err'); return; }
+  const d = document;
+  try {
+    if (fsOn()) { const x = d.exitFullscreen || d.webkitExitFullscreen; const r = x.call(d); if (r && r.catch) r.catch(() => {}); try { screen.orientation.unlock(); } catch (e) { /* negeren */ } }
+    else { const e = fsEl(), f = e.requestFullscreen || e.webkitRequestFullscreen; const r = f.call(e, { navigationUI: 'hide' }); const lock = () => { try { const o = screen.orientation.lock('landscape'); if (o && o.catch) o.catch(() => {}); } catch (x) { /* negeren */ } }; if (r && r.then) r.then(lock).catch(() => uiToast('Volledig scherm werd geweigerd door de browser.', 'err')); else lock(); }
+  } catch (e) { /* negeren */ }
+}
+function fsLabels() { const on = fsOn(); document.querySelectorAll('.fsbtn').forEach(b => { b.textContent = b.dataset.short ? (on ? 'Venster' : 'Scherm') : (on ? 'Venster (uit volledig scherm)' : 'Volledig scherm'); b.style.display = fsOk() ? '' : 'none'; }); }
+function fsAuto() { if (!GM.touch || OPT.autofs === false || UI.fsAsked || fsOn() || !fsOk()) return; UI.fsAsked = true; fsToggle(); }
 function saveOpt() { try { localStorage.setItem('burchtwacht.opt', JSON.stringify(OPT)); } catch (e) { /* negeren */ } SND.on = OPT.sound; setVol(OPT.vol); GM.sens = .0022 * OPT.sens; }
 
 /* ---------- pictogrammen ---------- */
@@ -3671,7 +3786,6 @@ const ICO = {
 const icon = (w, sz, col) => '<svg viewBox="0 0 24 24" width="' + (sz || 30) + '" height="' + (sz || 30) + '" fill="none" stroke="' + (col || 'currentColor') + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICO[w] + '</svg>';
 const hex6 = n => '#' + ('000000' + n.toString(16)).slice(-6);
 const emblem = w => '<div class="emb" style="display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,' + hex6(CLS[w].col) + '55,#120e0b 70%);border:2px solid ' + hex6(CLS[w].col) + '">' + icon(w, 72, hex6(CLS[w].col)) + '</div>';
-const STLAB = ['Schade', 'Taaiheid', 'Bereik', 'Beweeglijk', 'Steun'];
 
 /* ---------- schermen ---------- */
 function uiScreen(name) {
@@ -3680,9 +3794,20 @@ function uiScreen(name) {
   if (name === 'menu' && !PROF) name = 'create';
   UIS.cur = name; el.className = 'scr on';
   ({ menu: scrMenu, create: scrCreate, pick: scrPick, shop: scrShop, lobby: scrLobby, over: scrOver, opts: scrOpts, ach: scrAch })[name](el);
-  el.scrollTop = 0;
+  el.scrollTop = 0; fsLabels();
 }
-const statBars = c => CLS[c].st.map((v, i) => '<div class="stat"><span class="dim">' + STLAB[i] + '</span><div class="bar gold"><i style="width:' + v * 20 + '%"></i></div></div>').join('');
+const fmt1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function statRows(c) {   // balkjes uit de echte cijfers; de waarde staat erbij zodat je ze kan nalezen
+  const C = CLS[c], P = C.perf, cl = v => Math.max(.3, Math.min(5, v));
+  return [
+    ['Schade', P.dps ? cl(P.dps / 60 * 5) : .3, P.dps ? P.dps + ' per s' : 'neemt over'],
+    ['Taaiheid', cl(C.hp / 150 * 5), C.hp + ' levens'],
+    ['Bereik', cl(Math.log(Math.max(P.rng, 2) / 2) / Math.log(50) * 5), P.rng >= 100 ? '100 m+' : P.rng + ' m'],
+    ['Beweeglijk', cl((C.spd - 4) / 2.6 * 5), fmt1(C.spd) + ' m/s'],
+    ['Steun', cl(1 + P.sup * 4 / 6), P.sup ? P.sup + ' van 6 acties' : 'geen']
+  ];
+}
+const statBars = c => statRows(c).map(r => '<div class="stat"><span class="dim">' + r[0] + '</span><div class="bar gold"><i style="width:' + Math.round(r[1] * 20) + '%"></i></div><span class="small dim" style="min-width:88px;text-align:right">' + r[2] + '</span></div>').join('');
 function classInfo(c) {
   const C = CLS[c], A = AB[c];
   return '<div class="row" style="align-items:flex-start;gap:16px">' + emblem(c) + '<div class="col" style="gap:3px"><h2 class="gold" style="font-size:32px">' + C.n + '</h2><div style="font-size:19px">' + esc(C.hero) + '</div><div class="dim" style="font-style:italic">' + esc(C.tag) + '</div><div class="pill" style="align-self:flex-start;margin-top:4px">' + esc(C.wn) + ' · ' + C.hp + ' levens</div></div></div>' +
@@ -3726,7 +3851,7 @@ function scrMenu(el) {
     '<div class="card col"><b>Dagelijkse uitdaging</b>' + dailyCard() + '</div>' +
     '<div class="card col"><b>Prestaties</b><div class="small dim">' + achCount() + ' van ' + ACH.length + ' behaald. Voor elke prestatie krijg je goud.</div><button class="btn" data-a="ach">Bekijk prestaties</button></div>' +
     '<div class="card col"><b>Vaardigheden en wapens</b><div class="small dim">Koop skills met je persoonlijke goud (salaris uit gespeelde spellen).</div><button class="btn" data-a="shop">Naar de skillwinkel</button></div>' +
-    '<div class="card col"><div class="row" style="justify-content:space-between"><b>Instellingen</b><button class="btn sm" data-a="opts">Openen</button></div></div>' +
+    '<div class="card col"><div class="row" style="justify-content:space-between"><b>Instellingen</b><span class="row">' + (fsOk() ? '<button class="btn sm fsbtn" data-a="fs">Volledig scherm</button>' : '') + '<button class="btn sm" data-a="opts">Openen</button></span></div></div>' +
     '<div class="card col small"><b>Besturing</b><div class="dim">' + (GM.touch ? 'Duim links: lopen (ver duwen = rennen) · rechts slepen: kijken · grote knop: aanvallen · kleine knoppen: skills, springen en tweede aanval · tik op een wapen om te wisselen. In het bouwscherm: tik om te plaatsen, sleep om te schuiven, knijp om te zoomen en te draaien. Met Ping en Bericht (rechtsboven) wijs je dingen aan en praat je snel. Het spel helpt je zacht richten.' : 'WASD lopen · muis richten · spatie springen · shift rennen · linker/rechter muisknop aanvallen · Q R F G skills · 1-6 wapens · B bouwscherm · Tab scorebord · Enter chat · V ping (Shift+V gevaar) · C snel bericht') + '</div><button class="btn sm" data-a="fs">Volledig scherm</button></div>' +
     '<div class="row">' + (PROF_TEST ? '<button class="btn sm" data-a="real">Terug naar mijn profiel</button>' : '<button class="btn sm" data-a="test">Proefaccount</button>') + '<button class="btn sm red" data-a="reset">Profiel wissen</button></div>' +
     (UIS.testAsk && !PROF_TEST ? '<div class="row" style="margin-top:6px"><input type="password" id="testpw" placeholder="Wachtwoord proefaccount" autocomplete="off" style="flex:1;min-width:0"><button class="btn sm pri" data-a="testok">Open</button><button class="btn sm" data-a="testno">Annuleer</button></div>' : '') + '</div></div></div>';
@@ -3734,6 +3859,7 @@ function scrMenu(el) {
 function scrOpts(el) {
   el.innerHTML = '<div class="wrap" style="max-width:620px"><div class="logo fancy" style="font-size:44px">Instellingen</div><div class="card col" style="margin-top:16px">' +
     '<label>Volume <input type="range" id="optvol" min="0" max="1" step=".05" value="' + OPT.vol + '"></label><label><input type="checkbox" id="optsnd"' + (OPT.sound ? ' checked' : '') + '> Geluid aan</label>' +
+    (fsOk() ? '<div class="row"><button class="btn sm fsbtn" data-a="fs">Volledig scherm</button></div><label><input type="checkbox" id="optafs"' + (OPT.autofs !== false ? ' checked' : '') + '> Op gsm of tablet automatisch volledig scherm bij het starten</label>' : isIphone() ? '<div class="small dim">Schermvullend op iPhone: tik in Safari op Deel en kies "Zet op beginscherm".</div>' : '') +
     '<label>Muisgevoeligheid <input type="range" id="optsens" min=".3" max="3" step=".1" value="' + OPT.sens + '"></label>' +
     '<label>Beeldkwaliteit <select id="optgfx">' + [['0', 'Laag (geen schaduwen, het snelst)'], ['1', 'Middel'], ['2', 'Hoog']].map(o => '<option value="' + o[0] + '"' + (String(VW.q) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
     '<details><summary class="small dim">Geavanceerd: netwerk (ICE-servers als JSON)</summary><div class="small dim" style="margin:6px 0">Alleen nodig als online spelen niet lukt (bijvoorbeeld achter een strenge firewall). Laat leeg voor de standaardinstelling.</div><input type="text" id="optice" style="width:100%" value="' + esc((function () { try { return localStorage.getItem('burchtwacht.ice') || ''; } catch (e) { return ''; } })()) + '" placeholder=\'[{"urls":"stun:..."}]\'></details>' +
@@ -3843,9 +3969,9 @@ const UIA = {
   leave() { $('pause').classList.remove('on'); leaveGame(); },
   again() { GM.role = 'menu'; leaveGame(); audioUnlock(); startSolo(); },
   opts() { uiScreen('opts'); },
-  optsave() { OPT.vol = +$('optvol').value; OPT.sound = $('optsnd').checked; OPT.sens = +$('optsens').value; OPT.gfx = +$('optgfx').value; saveOpt(); if (VW.ren && VW.q !== OPT.gfx) applyGfx(OPT.gfx); const v = ($('optice').value || '').trim(); try { if (v) { JSON.parse(v); localStorage.setItem('burchtwacht.ice', v); } else localStorage.removeItem('burchtwacht.ice'); } catch (e) { UIS.msg = 'De ICE-instelling is geen geldige JSON en is niet opgeslagen.'; UIS.msgErr = true; } uiScreen(GM.inGame ? null : 'menu'); },
+  optsave() { OPT.vol = +$('optvol').value; OPT.sound = $('optsnd').checked; OPT.sens = +$('optsens').value; if ($('optafs')) OPT.autofs = $('optafs').checked; OPT.gfx = +$('optgfx').value; saveOpt(); if (VW.ren && VW.q !== OPT.gfx) applyGfx(OPT.gfx); const v = ($('optice').value || '').trim(); try { if (v) { JSON.parse(v); localStorage.setItem('burchtwacht.ice', v); } else localStorage.removeItem('burchtwacht.ice'); } catch (e) { UIS.msg = 'De ICE-instelling is geen geldige JSON en is niet opgeslagen.'; UIS.msgErr = true; } uiScreen(GM.inGame ? null : 'menu'); },
   resume() { GM.menuOpen = false; if (!GM.touch) $('cv').requestPointerLock(); },
-  fs() { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { try { const r = f.call(el); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* negeren */ } }).catch(() => {}); } catch (e) { /* negeren */ } } },
+  fs() { fsToggle(); },
   pausemenu() { GM.menuOpen = false; uiScreen('opts'); },
   ready() { const p = ME(); if (!p) return; const v = !getMI().rd; if (GM.role === 'client') { sendHost({ t: 'rdy', v }); if (GM.mi) GM.mi.rd = v ? 1 : 0; } else p.ready = v; },
   perk(d) { const i = +d.i; if (GM.role === 'client') { sendHost({ t: 'perk', i }); if (GM.mi) GM.mi.ch = null; } else pickPerk(ME(), i); UI.perkSig = ''; },
@@ -3860,7 +3986,7 @@ const UIA = {
   tobuild() { setView('build'); }
 };
 function uiInit() {
-  $('scr').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { sfx('click'); UIA[b.dataset.a](b.dataset, b); } });
+  $('scr').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { sfx('click'); if (b.dataset.a !== 'fs') fsAuto(); UIA[b.dataset.a](b.dataset, b); } });
   ['build', 'perks', 'ready', 'pause'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { e.stopPropagation(); UIA[b.dataset.a](b.dataset, b); } }));
   $('pause').addEventListener('mousedown', e => { if (e.target === $('pause')) $('cv').requestPointerLock(); });
   $('scr').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'testpw') { e.preventDefault(); UIA.testok(); } });
@@ -3993,8 +4119,8 @@ function uiHud(dt) {
   if (G.view === 'build') { const sg = buildSig(); if (sg !== UI.sig) uiBuildRefresh(); } else if ($('build').classList.contains('on')) uiBuildRefresh();
   else if (build && !$('build').classList.contains('on') && G.view === 'build') uiBuildRefresh();
   // pauze
-  if (GM.touch) GM.locked = true; const needLock = (fp && !GM.over && GM.inGame && !GM.locked && !GM.chatOpen && UIS.cur === null && !(GM.lockFail)) || (GM.menuOpen && UIS.cur === null); const pz = $('pause'); pz.classList.toggle('on', needLock);
-  GM.paused = needLock && GM.role === 'solo';
+  if (GM.touch) GM.locked = true; const needLock = (fp && !GM.over && GM.inGame && !GM.locked && !GM.chatOpen && UIS.cur === null && !(GM.lockFail)) || (GM.menuOpen && UIS.cur === null); const pz = $('pause'), soft = needLock && GM.soft && !GM.menuOpen; pz.classList.toggle('on', needLock && !soft); $('softlock').classList.toggle('on', !!soft);   // bij de start van een wave loopt het spel gewoon door; klik of toets vangt de muis
+  GM.paused = needLock && !soft && GM.role === 'solo';
   // knop in het first-person: terug naar bouwen
   if (fp && build && GM.locked === false) { /* pauzescherm dekt dit af */ }
 }
@@ -4003,13 +4129,13 @@ function uiHud(dt) {
 function boot() {
   const cv = $('cv'); loadOpt();
   try { initView(cv); initFx(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div class="card" style="position:fixed;left:20px;top:20px;z-index:99">Je browser kan het 3D-beeld niet starten (WebGL). Probeer een andere browser.<br><small>' + esc(e.message) + '</small></div>'); return; }
-  uiInit(); touchInit();
+  uiInit(); touchInit(); fsLabels(); ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { fsLabels(); setTimeout(() => window.dispatchEvent(new Event('resize')), 120); }));
   window.addEventListener('resize', () => { const w = innerWidth, hh = innerHeight; VW.ren.setSize(w, hh, false); VW.cam.aspect = w / hh; VW.cam.updateProjectionMatrix(); VW.size = [w, hh]; if (TCH.on) joyReset(); });
   window.addEventListener('keydown', keyDown); window.addEventListener('keyup', keyUp);
   cv.addEventListener('mousedown', e => { audioUnlock(); mouseDown(e); });
   window.addEventListener('mouseup', mouseUp); window.addEventListener('mousemove', mouseMove);
   cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('pointerlockchange', () => { GM.locked = document.pointerLockElement === cv; GM.lockT = performance.now(); GM.md.x = GM.md.y = 0; if (!GM.locked) { GM.lmb = GM.rmb = false; GM.charge = 0; const p = G.players.get(G.me); if (p) { p.blk = false; p.zoom = false; p.charge = 0; } } });
+  document.addEventListener('pointerlockchange', () => { GM.locked = document.pointerLockElement === cv; GM.lockT = performance.now(); GM.soft = 0; GM.md.x = GM.md.y = 0; if (!GM.locked) { GM.lmb = GM.rmb = false; GM.charge = 0; const p = G.players.get(G.me); if (p) { p.blk = false; p.zoom = false; p.charge = 0; } } });
   document.addEventListener('pointerlockerror', () => { GM.lockFail = true; uiToast('Muisvergrendeling wordt hier geblokkeerd. Open het spel in een eigen tabblad.', 'err'); });
   window.addEventListener('blur', () => { GM.keys = {}; GM.lmb = GM.rmb = false; });
   window.addEventListener('beforeunload', () => { if (GM.role === 'client' && GM.link) { try { GM.link.send({ t: 'leave' }); } catch (e) { /* negeren */ } } });
