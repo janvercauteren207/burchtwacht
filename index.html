@@ -76,6 +76,12 @@ input[type=text]:focus{border-color:var(--gold)}
 .slot svg{width:30px;height:30px}.slot .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65)}
 .slot .cdn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;text-shadow:0 0 4px #000}
 .slot.off{opacity:.35}.sep{width:12px}
+.slot.alt{border-color:#7a5a3a}.slot.alt .k{font-size:11px}
+.slot.cdon{border-color:#6a3a2a}.slot.cdon .nm{opacity:.4}.slot.cdon .cd{background:rgba(0,0,0,.6)}
+.slot .cdn{font-size:22px;color:#fff;-webkit-text-stroke:.6px #000;paint-order:stroke fill}
+.slot.rdy{animation:rdy .7s ease-out}
+@keyframes rdy{0%{box-shadow:0 0 0 0 rgba(255,224,120,.95);border-color:#ffe078;background:rgba(120,96,30,.9)}100%{box-shadow:0 0 18px 8px rgba(255,224,120,0)}}
+.tb.cdon{opacity:.55}
 .tr{position:absolute;right:12px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 #mini{border:2px solid #5a4a30;border-radius:8px;background:rgba(10,10,10,.5);width:156px;height:156px}
 .br{position:absolute;right:12px;bottom:12px;width:330px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
@@ -318,8 +324,8 @@ const ST = {
   toren: { n: 'Toren', cat: 'Verdediging', w: 2, h: 2, cost: 260, hp: 1600, ht: 3.2, walk: 1, d: 'Brede toren met platform om vanaf te vechten.' },
   poort: { n: 'Poort', cat: 'Verdediging', w: 1, h: 1, cost: 90, hp: 550, ht: 0, gate: 1, d: 'Spelers lopen erdoor; vijanden moeten hem breken.' },
   trap: { n: 'Trap', cat: 'Verdediging', w: 1, h: 1, cost: 35, hp: 260, stairs: 1, d: 'Naar de top van muren en torens. R draait de richting (omhoog = pijl).' },
-  ballista: { n: 'Ballista', cat: 'Geschut', w: 1, h: 1, cost: 190, hp: 320, ht: 1.6, auto: 'ballista', range: 44, dmg: 90, rate: 2.2, d: 'Schiet automatisch grote bolten. Doorboort twee vijanden.' },
-  pek: { n: 'Pekketel', cat: 'Geschut', w: 1, h: 1, cost: 150, hp: 320, ht: 1.5, auto: 'pek', range: 7, dmg: 34, rate: 3.2, d: 'Giet automatisch kokende pek over vijanden in de buurt. Zet hem achter de muur.' },
+  ballista: { n: 'Ballista', cat: 'Geschut', w: 1, h: 1, cost: 190, hp: 320, ht: 1.6, auto: 'ballista', mount: 1, range: 44, dmg: 90, rate: 2.2, d: 'Schiet automatisch grote bolten. Doorboort twee vijanden. Staat ook bovenop een muur of toren (groter overzicht).' },
+  pek: { n: 'Pekketel', cat: 'Geschut', w: 1, h: 1, cost: 150, hp: 320, ht: 1.5, auto: 'pek', mount: 1, range: 7, dmg: 34, rate: 3.2, d: 'Giet automatisch kokende pek over vijanden in de buurt. Zet hem achter de muur of bovenop een muur of toren.' },
   piek: { n: 'Piekenval', cat: 'Geschut', w: 1, h: 1, cost: 45, hp: 120, ht: 0, trap: 1, charges: 10, dmg: 60, d: 'Verborgen pieken: tien keer schade aan wie erover loopt.' },
   boerderij: { n: 'Boerderij', cat: 'Gebouwen', w: 2, h: 2, cost: 150, hp: 520, ht: 2.6, inc: 22, d: 'Brengt elke bouwfase extra goud op (+22 per niveau-eenheid).' },
   smidse: { n: 'Smidse', cat: 'Gebouwen', w: 2, h: 2, cost: 230, hp: 620, ht: 2.6, d: 'Alle spelers: +6% schade per niveau.' },
@@ -330,6 +336,7 @@ const ST = {
 const ST_ORDER = ['palissade', 'muur', 'toren', 'poort', 'trap', 'ballista', 'pek', 'piek', 'boerderij', 'smidse', 'kapel', 'markt'];
 const HPM = [1, 1.7, 2.6], FXM = [1, 1.5, 2.2], UPM = [0, .9, 1.8];   // per niveau: levens, effect, upgradekosten t.o.v. basis
 const SELL = .6;
+const REPLACES = { muur: ['palissade'], poort: ['palissade', 'muur'], toren: ['palissade', 'muur'] };  // nieuw bouwwerk vervangt deze (de oude worden automatisch verkocht)
 
 /* vijanden */
 const EN = {
@@ -567,13 +574,14 @@ function ownCount(p) { return Object.keys(p.own).length; }
 /* kind: 0 vrij, 1 massief, 2 muurtop (loopbaar), 3 trap, 4 poort, 5 val (piekenval) */
 const DIRS4 = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const WD = {
-  occ: new Int32Array(MAP * MAP), kind: new Uint8Array(MAP * MAP), rot: new Uint8Array(MAP * MAP), top: new Float32Array(MAP * MAP),
+  occ: new Int32Array(MAP * MAP), occ2: new Int32Array(MAP * MAP), kind: new Uint8Array(MAP * MAP), rot: new Uint8Array(MAP * MAP), top: new Float32Array(MAP * MAP),
   structs: new Map(), flow: new Int16Array(MAP * MAP).fill(-1), fdist: new Float64Array(MAP * MAP), ver: 0
 };
 const ti = (tx, tz) => tz * MAP + tx;
 function wdRebuild() {
-  WD.occ.fill(0); WD.kind.fill(0); WD.rot.fill(0); WD.top.fill(0);
+  WD.occ.fill(0); WD.occ2.fill(0); WD.kind.fill(0); WD.rot.fill(0); WD.top.fill(0);
   WD.structs.forEach(s => {
+    if (s.mnt) return;   // geschut bovenop een muur telt niet mee als grondlaag
     const T = ST[s.t];
     for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) {
       const k = ti(s.x + dx, s.z + dz); if (k < 0 || k >= MAP * MAP) continue;
@@ -582,10 +590,16 @@ function wdRebuild() {
       WD.top[k] = T.gate ? 3 : (T.ht || 0);
     }
   });
+  const lost = [];   // geschut op een muur die er niet meer is, gaat verloren
+  WD.structs.forEach(s => { if (!s.mnt) return; const k = ti(s.x, s.z); if (WD.kind[k] === 2 && !WD.occ2[k]) WD.occ2[k] = s.id; else lost.push(s.id); });
+  lost.forEach(id => WD.structs.delete(id));
   WD.ver++;
 }
 const kindAt = (tx, tz) => inMap(tx, tz) ? WD.kind[ti(tx, tz)] : 1;
 const structAt = (tx, tz) => inMap(tx, tz) ? WD.structs.get(WD.occ[ti(tx, tz)]) : null;
+/* wat je aanwijst in het bouwscherm: eerst het geschut bovenop, anders het bouwwerk zelf */
+const structTopAt = (tx, tz) => inMap(tx, tz) ? (WD.structs.get(WD.occ2[ti(tx, tz)]) || WD.structs.get(WD.occ[ti(tx, tz)])) : null;
+const mountY = (type, tx, tz) => ST[type] && ST[type].mount && inMap(tx, tz) && WD.kind[ti(tx, tz)] === 2 && !WD.occ2[ti(tx, tz)] ? WD.top[ti(tx, tz)] : 0;
 /* hoogte van het loopvlak op een punt (voor spelers) */
 function surfH(x, z) {
   const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE);
@@ -681,12 +695,26 @@ function buildFlow() {
 }
 
 /* mag dit bouwwerk hier staan? */
+/* bouwwerken die door een nieuw bouwwerk worden vervangen (en dus verkocht) */
+function replaceAt(type, tx, tz) {
+  const T = ST[type], out = new Map(), rl = REPLACES[type] || []; if (!T || !rl.length) return [];
+  for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) { const o = WD.occ[ti(tx + dx, tz + dz)]; const s = o && WD.structs.get(o); if (s && rl.includes(s.t) && !ST[s.t].fixed) out.set(s.id, s); }
+  return [...out.values()];
+}
+const sellValue = s => { const T = ST[s.t]; return Math.round(T.cost * SELL * (1 + UPM[s.lv - 1] * .5 * (s.lv > 1 ? 1 : 0))); };
+const structTiles = s => { const T = ST[s.t], o = []; for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) o.push([s.x + dx, s.z + dz]); return o; };
 function canPlace(type, tx, tz, rot, ignoreId) {
   const T = ST[type]; if (!T || T.fixed) return 'Dit kan niet.';
   for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) {
     const x = tx + dx, z = tz + dz;
     if (!inBuild(x, z)) return 'Buiten de bouwzone.';
-    const o = WD.occ[ti(x, z)]; if (o && o !== ignoreId) return 'Daar staat al iets.';
+    const o = WD.occ[ti(x, z)];
+    if (o && o !== ignoreId) {
+      const so = WD.structs.get(o);
+      if (T.mount && so && so.t !== undefined && ST[so.t].walk) { if (WD.occ2[ti(x, z)]) return 'Op deze muur staat al geschut.'; continue; }
+      if (!so || !(REPLACES[type] || []).includes(so.t)) return 'Daar staat al iets.';
+      if (WD.occ2[ti(x, z)] && !T.walk) return 'Verkoop eerst het geschut op deze muur.';
+    }
   }
   if (T.stairs) { const d = DIRS4[rot || 0], fk = kindAt(tx + d[0], tz + d[1]); if (fk !== 2) return 'Een trap moet tegen een muur of toren staan (pijl omhoog).'; }
   return '';
@@ -723,6 +751,7 @@ function mkStruct(t, x, z, rot) {
   const T = ST[t], id = nid();
   const s = { id, t, x, z, rot: rot || 0, lv: 1, hp: T.hp, mhp: T.hp, cd: 0, ch: T.charges || 0 };
   if (!T.fixed && G.grp.wall && (t === 'palissade' || t === 'muur' || t === 'poort' || t === 'toren')) { s.mhp = Math.round(s.mhp * (1 + G.grp.wall)); s.hp = s.mhp; }
+  if (T.mount && WD.kind[ti(x, z)] === 2) s.mnt = 1;   // bovenop een muur of toren
   WD.structs.set(id, s); return s;
 }
 function spawnAt(p) { p.x = (HX + 1) * TILE + rnd(-6, 6); p.z = (HZ + 3.2) * TILE + rnd(-3, 3); p.y = 0; p.vy = 0; p.yaw = Math.PI; p.pitch = 0; }
@@ -1085,15 +1114,15 @@ function updTurrets(dt) {
   });
   WD.structs.forEach(s => {
     const T = ST[s.t]; if (!T.auto) return; s.cd -= dt; if (s.cd > 0) return;
-    const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE, fx = FXM[s.lv - 1], gm = 1 + G.grp.gun;
+    const cx = (s.x + .5) * TILE, cz = (s.z + .5) * TILE, fx = FXM[s.lv - 1], gm = 1 + G.grp.gun, y0 = s.mnt ? WD.top[ti(s.x, s.z)] + 1.5 : 2.1;
     let best = null, bd = 1e9;
     enemyAround(cx, cz, T.range, e => { if (e.dead) return; const d = d2(cx, cz, e.x, e.z); if (d < T.range * T.range && d < bd) { bd = d; best = e; } });
     if (!best) { s.cd = .25; return; }
     if (T.auto === 'ballista') {
-      if (!arrowFree(cx, 2, cz, best.x, 1, best.z)) { s.cd = .4; return; }
+      if (!arrowFree(cx, s.mnt ? y0 : 2, cz, best.x, 1, best.z)) { s.cd = .4; return; }
       let ax = best.x, az = best.z; if (G.t - (best.mvT || -9) < .3) { for (let q = 0; q < 2; q++) { const t0 = Math.max(.15, Math.hypot(ax - cx, az - cz) / 70); ax = best.x + best.vx * t0; az = best.z + best.vz * t0; } }
       const dd = Math.hypot(ax - cx, az - cz), tt = Math.max(.15, dd / 70);
-      addProj({ kind: 'bolt', x: cx, y: 2.1, z: cz, vx: (ax - cx) / tt, vz: (az - cz) / tt, vy: (1 - 2.1) / tt + 2 * tt, g: 4, dmg: T.dmg * fx * gm, pierce: 1, rad: .5, life: tt + .5, nofx: 1, col: 0xcfa070, own: 0, turret: s.id });
+      addProj({ kind: 'bolt', x: cx, y: y0, z: cz, vx: (ax - cx) / tt, vz: (az - cz) / tt, vy: (1 - y0) / tt + 2 * tt, g: 4, dmg: T.dmg * fx * gm, pierce: 1, rad: .5, life: tt + .5, nofx: 1, col: 0xcfa070, own: 0, turret: s.id });
       s.cd = T.rate / (1 + (fx - 1) * .4); s.aim = Math.atan2(ax - cx, az - cz); s.fired = G.t;
       emit('sfx', { n: 'bolt', x: cx, z: cz });
     } else if (T.auto === 'pek') {
@@ -1175,14 +1204,24 @@ function buildOp(p, m) {
       const T = ST[m.t]; if (!T) return 'Onbekend bouwwerk.';
       if (G.gold < T.cost) { err = 'Te weinig goud in de groepskas.'; break; }
       const c = canPlace(m.t, x | 0, z | 0, m.rot | 0); if (c) { err = c; if (m.op === 'place') break; continue; }
-      G.gold -= T.cost; mkStruct(m.t, x | 0, z | 0, m.rot | 0); wdRebuild(); n++;
+      const rep = replaceAt(m.t, x | 0, z | 0), refund = rep.reduce((a, q) => a + sellValue(q), 0);
+      if (G.gold + refund < T.cost) { err = 'Te weinig goud in de groepskas.'; break; }
+      if (rep.length) { rep.forEach(q => WD.structs.delete(q.id)); wdRebuild(); }
+      G.gold += refund - T.cost; mkStruct(m.t, x | 0, z | 0, m.rot | 0); wdRebuild(); n++;
     }
     if (n) { recalcBonus(); buildFlow(); G.sv++; emit('built', { n }); }
     return n ? '' : err;
   }
+  if (m.op === 'selln') {   // alles verkopen binnen een gebied
+    let x0 = Math.min(m.x0 | 0, m.x1 | 0), x1 = Math.max(m.x0 | 0, m.x1 | 0), z0 = Math.min(m.z0 | 0, m.z1 | 0), z1 = Math.max(m.z0 | 0, m.z1 | 0);
+    x1 = Math.min(x1, x0 + 39); z1 = Math.min(z1, z0 + 39); let n = 0, tot = 0;
+    [...WD.structs.values()].forEach(q => { const T = ST[q.t]; if (T.fixed) return; if (q.x + T.w - 1 < x0 || q.x > x1 || q.z + T.h - 1 < z0 || q.z > z1) return; tot += sellValue(q); WD.structs.delete(q.id); n++; });
+    if (!n) return 'Daar staat niets om te verkopen.';
+    G.gold += tot; wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return '';
+  }
   const s = WD.structs.get(m.id); if (!s) return 'Bouwwerk niet gevonden.';
   const T = ST[s.t]; if (T.fixed && m.op !== 'rep') return 'Het hart kun je niet verkopen of verbeteren.';
-  if (m.op === 'sell') { G.gold += Math.round(T.cost * SELL * (1 + UPM[s.lv - 1] * .5 * (s.lv > 1 ? 1 : 0))); WD.structs.delete(s.id); wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return ''; }
+  if (m.op === 'sell') { G.gold += sellValue(s); structTiles(s).forEach(c => { const g = WD.structs.get(WD.occ2[ti(c[0], c[1])]); if (g && g !== s) { G.gold += sellValue(g); WD.structs.delete(g.id); } }); WD.structs.delete(s.id); wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return ''; }
   if (m.op === 'up') {
     if (s.lv >= 3) return 'Al op het hoogste niveau.'; if (T.stairs || T.trap || T.gate && false) return 'Dit kun je niet verbeteren.';
     const c = Math.round(T.cost * UPM[s.lv]); if (G.gold < c) return 'Te weinig goud in de groepskas.';
@@ -1471,7 +1510,7 @@ function addStruct(gb, s, hpf) {
   const T = ST[s.t], tx = s.x, tz = s.z, cx = (tx + T.w / 2) * TILE, cz = (tz + T.h / 2) * TILE, lv = s.lv, dmg = hpf < .55 ? .78 : 1;
   gb.rand = seeded(s.id * 977 + 13); gb.tint = dmg < 1 ? [dmg, dmg * .95, dmg * .9] : null;
   const kd = (x, z) => kindAt(x, z);
-  gb.push(cx, 0, cz, 0, 1);
+  gb.push(cx, s.mnt ? WD.top[ti(s.x, s.z)] : 0, cz, 0, 1);
   switch (s.t) {
     case 'palissade': {
       const sol = (x, z) => { const k = kd(x, z); return k !== 0 && k !== 5; };
@@ -1650,8 +1689,9 @@ function weaponModel(cls) {
   const g = new THREE.Group(), mk = (gb, name) => { const m = new THREE.Mesh(gb.geo(), WMAT); m.name = name; g.add(m); return m; };
   const hand = (gb, x, y, z) => gb.box(x, y, z, .11, .11, .16, 0xd9ac86, .04, true);
   if (cls === 'ridder') {
-    const a = new GB(1); a.box(0, 0, 0, .06, .06, .3, 0x5a4a30, 0, true); a.box(0, 0, .17, .26, .05, .05, 0xc8a850, 0, true); a.box(0, 0, .68, .07, .02, .95, 0xd8dce2, 0, true); a.box(0, 0, 1.18, .05, .02, .06, 0xd8dce2, 0, true); hand(a, 0, -.01, -.04);
-    const b = mk(a, 'main'); b.position.set(.34, -.3, -.55); b.rotation.set(-.3, 0, -.1);
+    // zwaard wijst van de hand weg naar voren (-z): greep, kruisstuk, lemmet, punt
+    const a = new GB(1); a.box(0, 0, 0, .06, .06, .3, 0x5a4a30, 0, true); a.box(0, 0, .16, .06, .06, .07, 0xc8a850, 0, true); a.box(0, 0, -.17, .27, .05, .05, 0xc8a850, 0, true); a.box(0, 0, -.7, .075, .022, .98, 0xd8dce2, 0, true); a.box(0, 0, -.7, .02, .03, .96, 0xf2f4f8, 0, true); a.box(0, 0, -1.22, .05, .022, .08, 0xd8dce2, 0, true); hand(a, 0, -.01, .02);
+    const b = mk(a, 'main'); b.position.set(.34, -.34, -.5); b.rotation.set(.85, 0, -.12); b.rotation.order = 'YXZ';
     const s = new GB(2); s.box(0, 0, 0, .05, .5, .36, 0x4a78b8, .05, true); s.box(0, 0, .0, .07, .08, .08, 0xc8a850, 0, true); s.box(.03, .0, 0, .03, .34, .22, 0xd8d8e0, 0, true); hand(s, -.05, 0, .1);
     const sh = mk(s, 'off'); sh.position.set(-.4, -.3, -.7); sh.rotation.set(0, .5, 0);
   } else if (cls === 'boog') {
@@ -1782,15 +1822,15 @@ function ghostGeo(type, rot) {
   if (type === 'trap') { tmp[ti(0, 0 + 1)] = 2; }
   addStruct(gb, s, 1); WD.kind = keep; return GHOST[k] = gb.geo();
 }
-function setGhost(type, tx, tz, rot, ok) {
+function setGhost(type, tx, tz, rot, ok, y0) {
   if (!type) { if (VW.ghost) VW.ghost.visible = false; VW.hover.visible = false; VW.range.visible = false; return; }
   const T = ST[type]; if (!VW.ghost || VW.ghost.userData.k !== type + rot) {
     if (VW.ghost) VW.scene.remove(VW.ghost); VW.ghost = new THREE.Mesh(ghostGeo(type, rot), VW.ghostMat); VW.ghost.userData.k = type + rot; VW.scene.add(VW.ghost);
   }
   VW.ghost.visible = true; VW.ghost.position.set(0, 0, 0);
-  VW.ghost.position.set(tx * TILE, 0, tz * TILE);
+  VW.ghost.position.set(tx * TILE, y0 || 0, tz * TILE);
   VW.ghostMat.opacity = ok ? .6 : .3;
-  VW.hover.visible = true; VW.hover.material.color.setHex(ok ? 0x66ff88 : 0xff5555); VW.hover.scale.set(T.w * TILE, T.h * TILE, 1); VW.hover.position.set((tx + T.w / 2) * TILE, .08, (tz + T.h / 2) * TILE);
+  VW.hover.visible = true; VW.hover.material.color.setHex(ok ? 0x66ff88 : 0xff5555); VW.hover.scale.set(T.w * TILE, T.h * TILE, 1); VW.hover.position.set((tx + T.w / 2) * TILE, .08 + (y0 || 0), (tz + T.h / 2) * TILE);
   if (T.range) { VW.range.visible = true; VW.range.scale.set(T.range, T.range, 1); VW.range.position.set((tx + T.w / 2) * TILE, .12, (tz + T.h / 2) * TILE); } else VW.range.visible = false;
 }
 function setGhosts(type, tiles, rot) {
@@ -1803,9 +1843,16 @@ function setGhosts(type, tiles, rot) {
   });
   for (let i = tiles.length; i < VW.gpool.length; i++) VW.gpool[i].visible = false;
 }
+function setDelMarks(tiles) {   // rode markering van wat gesloopt gaat worden
+  VW.dpool = VW.dpool || [];
+  if (!tiles) { VW.dpool.forEach(m => { m.visible = false; }); return; }
+  if (!VW.delMat) { VW.delMat = new THREE.MeshBasicMaterial({ color: 0xff3322, transparent: true, opacity: .45, depthWrite: false }); VW.delGeo = new THREE.BoxGeometry(TILE * .98, 3.6, TILE * .98); }
+  tiles.forEach((t, i) => { let m = VW.dpool[i]; if (!m) { m = new THREE.Mesh(VW.delGeo, VW.delMat); VW.scene.add(m); VW.dpool.push(m); } m.visible = true; m.position.set((t[0] + .5) * TILE, 1.8, (t[1] + .5) * TILE); });
+  for (let i = tiles.length; i < VW.dpool.length; i++) VW.dpool[i].visible = false;
+}
 function setSelect(s) {
   if (!s) { VW.selMesh.visible = false; return; } const T = ST[s.t];
-  VW.selMesh.visible = true; VW.selMesh.scale.set(T.w * TILE * .75, T.w * TILE * .75, 1); VW.selMesh.position.set((s.x + T.w / 2) * TILE, .15, (s.z + T.h / 2) * TILE);
+  VW.selMesh.visible = true; VW.selMesh.scale.set(T.w * TILE * .75, T.w * TILE * .75, 1); VW.selMesh.position.set((s.x + T.w / 2) * TILE, .15 + (s.mnt ? WD.top[ti(s.x, s.z)] : 0), (s.z + T.h / 2) * TILE);
 }
 
 /* ---------- entiteiten ---------- */
@@ -1854,7 +1901,7 @@ function updEntities(dt) {
     u.px += dx * k; u.pz += dz * k; u.py += (p.y - u.py) * k; m.position.set(u.px, u.py, u.pz);
     m.rotation.y = p.yaw; u.ph += dt * Math.min(10, 2 + mv * 1.5);
     const sw = (p.swT || 0) > VW.t; u.tilt = lerp(u.tilt, sw ? .6 : 0, Math.min(1, dt * 16));
-    u.b.rotation.x = p.down ? -1.5 : u.tilt; u.b.position.y = p.down ? .25 : Math.abs(Math.sin(u.ph)) * .06 * Math.min(1, mv / 2);
+    u.twist = lerp(u.twist || 0, sw ? (p.swAlt ? .65 : -.65) : 0, Math.min(1, dt * 18)); u.b.rotation.y = p.down ? 0 : u.twist; u.b.rotation.x = p.down ? -1.5 : u.tilt; u.b.position.y = p.down ? .25 : Math.abs(Math.sin(u.ph)) * .06 * Math.min(1, mv / 2);
     setBar(u.hb, p.hp / p.mhp, 0x40d060); u.hb.visible = !p.down; if (p.down) { u.hb.visible = false; }
   });
 }
@@ -1935,6 +1982,7 @@ function initFx() {
   for (let i = 0; i < 8; i++) { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30 * 3), 3)); const l = new THREE.Line(g2, new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true })); l.visible = false; l.frustumCulled = false; l.userData = { t: 0 }; VW.scene.add(l); FXS.beam.push(l); }
   for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 60, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; m.userData = { t: 0 }; VW.scene.add(m); FXS.tele.push(m); }
   FXS.vm = new THREE.Group(); VW.cam.add(FXS.vm); FXS.vm.position.set(0, 0, 0);
+  FXS.trail = new THREE.Mesh(new THREE.RingGeometry(1.36, 1.47, 40, 1, 0, 1.45), new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, depthTest: false })); FXS.trail.position.set(.4, -.5, -1.3); FXS.trail.renderOrder = 998; FXS.trail.visible = false; VW.cam.add(FXS.trail);
   const lamp = new THREE.PointLight(0xffe0b0, .6, 6); lamp.position.set(0, .3, -.3); FXS.vm.add(lamp);
 }
 function puff(x, y, z, n, col, sp, up, life, grav) {
@@ -1982,7 +2030,7 @@ function fxEvent(ev) {
     case 'boom': boomFx(ev.x, ev.y, ev.z, ev.r, ev.c, ev.fire); break;
     case 'kill': { const big = EN[ev.t] && EN[ev.t].big; puff(ev.x, .8, ev.z, big ? 40 : 10, ev.el ? 0xff5030 : 0xc0a080, big ? 5 : 2.2, 3, .6, 8); if (big) VW.shake = Math.max(VW.shake, .25); break; }
     case 'num': numFx(ev.x, ev.y, ev.z, ev.v, ev.c); break;
-    case 'swing': if (ev.id === G.me) vmSwing(ev.a); else { const p = G.players.get(ev.id); if (p) p.swT = VW.t + .28; } break;
+    case 'swing': if (ev.id === G.me) vmSwing(ev.a); else { const p = G.players.get(ev.id); if (p) { p.swT = VW.t + .28; p.swAlt = !p.swAlt; } } break;
     case 'rain': zoneFx('rain', ev.x, ev.z, ev.r, ev.dur); ringFx(ev.x, ev.z, ev.r, 0xffe090, .6); break;
     case 'cloud': zoneFx('cloud', ev.x, ev.z, ev.r, ev.dur); break;
     case 'storm': zoneFx('storm', ev.x, ev.z, ev.r, ev.dur); break;
@@ -2004,7 +2052,7 @@ function vmSet(cls) {
   while (FXS.vm.children.length > 1) FXS.vm.remove(FXS.vm.children[1]);
   const g = weaponModel(cls); g.children.forEach(c => { c.userData.bp = c.position.clone(); c.userData.br = c.rotation.clone(); }); FXS.vm.add(g); FXS.vmG = g;
 }
-function vmSwing(a) { FXS.sw = { t: 0, k: a }; }
+function vmSwing(a) { FXS.sw = { t: 0, k: a, alt: a === 'lmb' ? ((FXS.sw && FXS.sw.alt) ? 0 : 1) : (FXS.sw ? FXS.sw.alt : 0), kick: false }; }
 function vmUpdate(dt, me) {
   if (!me || G.view === 'build' || me.down) { FXS.vm.visible = false; return; }
   FXS.vm.visible = true; const cls = me.weapons[me.wi]; vmSet(cls);
@@ -2015,7 +2063,27 @@ function vmUpdate(dt, me) {
   if (off) { off.position.copy(off.userData.bp); off.rotation.copy(off.userData.br); }
   const u = FXS.sw.t, k = FXS.sw.k;
   if (cls === 'ridder') {
-    if (u < .38 && k === 'lmb') { const s = Math.sin(u / .38 * Math.PI); main.rotation.x = main.userData.br.x - .2 + s * -.8 + (u / .38) * 1.4; main.rotation.z = -.1 - s * 1.0; main.position.x -= s * .25; main.position.y += s * .08; }
+    const D = .48; FXS.trail.visible = false;
+    if (k === 'lmb' && u < D) {
+      // twee slagen na elkaar in wisselende richting: terughalen, snelle diagonale slag, doorzwaai en herstel
+      const sg = FXS.sw.alt ? 1 : -1, fh = sg > 0;
+      const P = { // [pitch, gier, rol, x, y, z] relatief aan de ruststand
+        rest: [0, 0, 0, 0, 0, 0],
+        w: fh ? [.5, -.55, -.5, .2, .08, -.02] : [-.1, .85, .55, -.16, .02, -.02],
+        s: fh ? [-.62, 1.0, .45, -.3, -.2, -.36] : [-.35, -.95, -.5, .3, -.06, -.34],
+        i: fh ? [-.72, 1.12, .52, -.34, -.23, -.4] : [-.4, -1.05, -.56, .34, -.08, -.38]
+      };
+      const mix = (A, B, t) => A.map((v, j) => v + (B[j] - v) * t), eo = t => 1 - Math.pow(1 - t, 3), ei = t => t * t * (3 - 2 * t), cl = t => Math.max(0, Math.min(1, t));
+      let q;
+      if (u < .09) q = mix(P.rest, P.w, eo(cl(u / .09)));
+      else if (u < .2) q = mix(P.w, P.s, ei(ei(cl((u - .09) / .11))));
+      else if (u < .25) q = mix(P.s, P.i, eo(cl((u - .2) / .05)));
+      else q = mix(P.i, P.rest, ei(cl((u - .25) / (D - .25))));
+      const br = main.userData.br; main.rotation.set(br.x + q[0], br.y + q[1], br.z + q[2], 'YXZ'); main.position.x += q[3]; main.position.y += q[4]; main.position.z += q[5];
+      if (u >= .14 && !FXS.sw.kick) { FXS.sw.kick = true; VW.shake = Math.max(VW.shake, .12); }
+      if (u > .1 && u < .36) { const f = cl((u - .1) / .26), tr = FXS.trail; tr.visible = true; tr.material.opacity = Math.sin(f * Math.PI) * .6; if (fh) { tr.position.set(.4, -.5, -1.3); tr.rotation.z = 1.5 + (f - .5) * .25; } else { tr.position.set(0, .9, -1.3); tr.rotation.z = -2.3 + (f - .5) * -.25; } tr.scale.set(1, 1, 1); }
+      if (off) { off.position.y -= Math.sin(Math.min(1, u / .2) * Math.PI) * .04; }
+    }
     if (u < .5 && k === 'spin') { g.rotation.z = Math.sin(u / .5 * Math.PI) * .6; } else g.rotation.z = 0;
     const b = me.blk ? 1 : 0; me.blkV = lerp(me.blkV || 0, b, Math.min(1, dt * 14)); off.position.x = lerp(off.userData.bp.x, -.1, me.blkV); off.position.y = lerp(off.userData.bp.y, -.1, me.blkV); off.position.z = lerp(off.userData.bp.z, -.55, me.blkV); off.rotation.y = lerp(off.userData.br.y, 0, me.blkV);
   } else if (cls === 'lans') {
@@ -2283,7 +2351,7 @@ function hostMsg(p, m) {
     case 'leave': p.left = true; break;
   }
 }
-function structList() { const a = []; WD.structs.forEach(s => a.push([s.id, s.t, s.x, s.z, s.rot, s.lv, Math.round(s.hp), Math.round(s.mhp), s.ch || 0])); return a; }
+function structList() { const a = []; WD.structs.forEach(s => a.push([s.id, s.t, s.x, s.z, s.rot, s.lv, Math.round(s.hp), Math.round(s.mhp), s.ch || 0, s.mnt ? 1 : 0])); return a; }
 
 /* ---------- snapshots (host -> client) ---------- */
 function buildSnap() {
@@ -2326,7 +2394,7 @@ function clientMsg(m) {
     case 'welcome': { G.me = m.id; GM.names = m.names || {}; GM.started = m.started; GM.welcomed = true; const me = mkMirror(m.id); me.name = PROF.name; me.weapons = PROF.weapons.slice(); me.wi = 0; G.players.set(m.id, me); } if (m.started) { newRun(); enterGame(); } else uiLobby(); break;
     case 'lobby': GM.lobby = m.pl; GM.names = m.names || GM.names; G.players.forEach(p => { if (GM.names[p.id]) p.name = GM.names[p.id]; }); uiLobby(); break;
     case 'start': newRun(); enterGame(); break;
-    case 'st': WD.structs.clear(); m.list.forEach(a => WD.structs.set(a[0], { id: a[0], t: a[1], x: a[2], z: a[3], rot: a[4], lv: a[5], hp: a[6], mhp: a[7], ch: a[8] })); G.sv = m.sv; wdRebuild(); G.heart = [...WD.structs.values()].find(s => s.t === 'hart') || G.heart; if (GM.sel && !WD.structs.has(GM.sel)) uiSel(null); uiBuildRefresh(); break;
+    case 'st': WD.structs.clear(); m.list.forEach(a => WD.structs.set(a[0], { id: a[0], t: a[1], x: a[2], z: a[3], rot: a[4], lv: a[5], hp: a[6], mhp: a[7], ch: a[8], mnt: a[9] ? 1 : 0 })); G.sv = m.sv; wdRebuild(); G.heart = [...WD.structs.values()].find(s => s.t === 'hart') || G.heart; if (GM.sel && !WD.structs.has(GM.sel)) uiSel(null); uiBuildRefresh(); break;
     case 's': applySnap(m); break;
     case 'chat': uiChat(m.n, m.m); break;
     case 'berr': uiToast(m.m, 'err'); break;
@@ -2415,7 +2483,8 @@ function keyDown(e) {
   if (k === 'KeyB' && G.phase === 'build') { setView(G.view === 'build' ? 'fp' : 'build'); return; }
   if (G.view === 'build') {
     if (k === 'KeyR') GM.rot = (GM.rot + 1) % 4; else if (k === 'Escape') { GM.tool = null; uiSel(null); uiBuildRefresh(); }
-    else if (k === 'Delete' || k === 'Backspace') { if (GM.sel) buildDo({ op: 'sell', id: GM.sel }); }
+    else if (k === 'Delete' || k === 'Backspace') { const hs = GM.hover ? structTopAt(GM.hover.x, GM.hover.z) : null; if (GM.sel) buildDo({ op: 'sell', id: GM.sel }); else if (hs && !ST[hs.t].fixed) buildDo({ op: 'sell', id: hs.id }); }
+    else if (k === 'KeyX') { GM.tool = GM.tool === 'sloop' ? null : 'sloop'; uiSel(null); uiBuildRefresh(); }
     else if (k === 'Space') { e.preventDefault(); }
     else if (/^Digit[1-9]$/.test(k)) { const t = ST_ORDER[+k.slice(5) - 1]; if (t) { GM.tool = t; uiSel(null); uiBuildRefresh(); } }
     return;
@@ -2443,7 +2512,12 @@ function rmbDown() {
 function mouseMove(e) {
   if (!GM.inGame || (GM.touch && performance.now() - TCH.last < 700)) return; GM.mouseX = e.clientX; GM.mouseY = e.clientY;
   if (G.view === 'build') { if (GM.rotDrag) { const b = VW.bc; b.yaw -= e.movementX * .006; b.pitch = clamp(b.pitch + e.movementY * .005, .35, 1.5); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) GM.rotMoved = true; } return; }
-  if (GM.locked) { GM.md.x += e.movementX; GM.md.y += e.movementY; }
+  if (GM.locked) {
+    // sommige muizen/stuurprogramma's sturen af en toe een enorme foutieve sprong (of vlak na het vergrendelen): negeren
+    const dx = e.movementX || 0, dy = e.movementY || 0;
+    if (performance.now() - (GM.lockT || 0) < 150 || Math.abs(dx) > 450 || Math.abs(dy) > 450) return;
+    GM.md.x += dx; GM.md.y += dy;
+  }
 }
 function wheel(e) {
   if (!GM.inGame) return;
@@ -2460,7 +2534,8 @@ function setView(v) {
 /* ---------- lopen ---------- */
 function moveLocal(dt) {
   const p = ME(); if (!p) return;
-  p.yaw -= GM.md.x * GM.sens; p.pitch = clamp(p.pitch - GM.md.y * GM.sens, -1.45, 1.45); GM.md.x = GM.md.y = 0;
+  { const lim = 1 / GM.sens;  // nooit meer dan ongeveer 57 graden in één beeld draaien
+    p.yaw -= clamp(GM.md.x, -lim, lim) * GM.sens; p.pitch = clamp(p.pitch - clamp(GM.md.y, -lim, lim) * GM.sens, -1.45, 1.45); GM.md.x = GM.md.y = 0; }
   if (p.down) return;
   const k = GM.keys, mi = getMI(); let ax = 0, az = 0;
   if (k.KeyW) { ax += Math.sin(p.yaw); az += Math.cos(p.yaw); } if (k.KeyS) { ax -= Math.sin(p.yaw); az -= Math.cos(p.yaw); }
@@ -2506,8 +2581,13 @@ function buildMouse(e, down) {
   if (e.button === 2) { GM.rotDrag = down; if (!down && !GM.rotMoved) { GM.tool = null; uiSel(null); uiBuildRefresh(); } GM.rotMoved = false; return; }
   if (e.button !== 0) return; const t = tileUnder();
   if (down) {
-    if (GM.tool) { if (t) { if (['palissade', 'muur'].includes(GM.tool)) GM.drag = { a: t }; else { buildDo({ op: 'place', t: GM.tool, x: t.x - Math.floor(ST[GM.tool].w / 2), z: t.z - Math.floor(ST[GM.tool].h / 2), rot: GM.rot }); } } }
-    else if (t) { const s = structAt(t.x, t.z); uiSel(s ? s.id : null); }
+    if (GM.tool === 'sloop') { if (t) GM.drag = { a: t, del: 1 }; }
+    else if (GM.tool) { if (t) { if (['palissade', 'muur'].includes(GM.tool)) GM.drag = { a: t }; else { buildDo({ op: 'place', t: GM.tool, x: t.x - Math.floor(ST[GM.tool].w / 2), z: t.z - Math.floor(ST[GM.tool].h / 2), rot: GM.rot }); } } }
+    else if (t) { const s = structTopAt(t.x, t.z); uiSel(s ? s.id : null); }
+  } else if (GM.drag && GM.drag.del) {
+    const a = GM.drag.a, t2 = t || a; GM.drag = null;
+    if (a.x === t2.x && a.z === t2.z) { const s = structTopAt(a.x, a.z); if (s && !ST[s.t].fixed) buildDo({ op: 'sell', id: s.id }); }
+    else buildDo({ op: 'selln', x0: a.x, z0: a.z, x1: t2.x, z1: t2.z });
   } else if (GM.drag) {
     const t2 = t || GM.drag.a, tiles = lineTiles(GM.drag.a, t2); buildDo({ op: 'line', t: GM.tool, tiles, rot: GM.rot }); GM.drag = null;
   }
@@ -2519,11 +2599,17 @@ function buildControls(dt) {
   if (k.KeyQ) b.yaw += dt * 1.6; if (k.KeyE) b.yaw -= dt * 1.6;
   b.tx = clamp(b.tx + mx * sp, B0 * TILE, B1 * TILE); b.tz = clamp(b.tz + mz * sp, B0 * TILE, B1 * TILE);
   const t = tileUnder(); GM.hover = t;
-  if (GM.tool && t && G.phase === 'build') {
+  if (GM.tool === 'sloop' && G.phase === 'build') {
+    setGhost(null); setGhosts(null);
+    if (GM.drag && GM.drag.del) { const a = GM.drag.a, b2 = t || a, x0 = Math.min(a.x, b2.x), x1 = Math.max(a.x, b2.x), z0 = Math.min(a.z, b2.z), z1 = Math.max(a.z, b2.z), out = [];
+      WD.structs.forEach(q => { const T = ST[q.t]; if (T.fixed || q.x + T.w - 1 < x0 || q.x > x1 || q.z + T.h - 1 < z0 || q.z > z1) return; structTiles(q).forEach(c => out.push(c)); }); setDelMarks(out.slice(0, 400)); }
+    else { const hs = t ? structTopAt(t.x, t.z) : null; setDelMarks(hs && !ST[hs.t].fixed ? structTiles(hs) : null); }
+  } else if (GM.tool && t && G.phase === 'build') {
+    setDelMarks(null);
     const T = ST[GM.tool], tx = t.x - Math.floor(T.w / 2), tz = t.z - Math.floor(T.h / 2);
     if (GM.drag) { const tl = lineTiles(GM.drag.a, t); setGhosts(GM.tool, tl, GM.rot); }
-    else { const err = canPlace(GM.tool, tx, tz, GM.rot); setGhost(GM.tool, tx, tz, GM.rot, !err && G.gold >= T.cost); }
-  } else { setGhost(null); setGhosts(null); }
+    else { const err = canPlace(GM.tool, tx, tz, GM.rot), rf = err ? 0 : replaceAt(GM.tool, tx, tz).reduce((a, q) => a + sellValue(q), 0); setGhost(GM.tool, tx, tz, GM.rot, !err && G.gold + rf >= T.cost, mountY(GM.tool, tx, tz)); }
+  } else { setGhost(null); setGhosts(null); setDelMarks(null); }
   const s = GM.sel ? WD.structs.get(GM.sel) : null; setSelect(s);
 }
 
@@ -2632,7 +2718,7 @@ function tUp(e) {
   if (TCH.look && TCH.look.id === e.pointerId) TCH.look = null;
   if (!TCH.ptrs.size) { TCH.mode = null; TCH.pinch = null; }
 }
-const LINETOOL = t => t === 'palissade' || t === 'muur';
+const LINETOOL = t => t === 'palissade' || t === 'muur' || t === 'sloop';
 function buildTouchDown(e) {
   GM.mouseX = e.clientX; GM.mouseY = e.clientY;
   if (TCH.ptrs.size === 2) {
@@ -2661,7 +2747,9 @@ function buildTouchUp(e, P) {
 }
 
 /* ===== menu's, HUD en bouwpaneel ===== */
-const UIS = { cur: null, pickCls: 'ridder', name: '', shopW: 0, avail: null, msg: '', msgErr: false, busy: false, showCode: false, joinCode: '' };
+const PWH_TEST = '2fa98e83l1c';  // afgeschermd proefaccount: alleen een hash, geen leesbaar wachtwoord
+function pwHash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
+const UIS = { cur: null, pickCls: 'ridder', name: '', shopW: 0, avail: null, msg: '', msgErr: false, busy: false, showCode: false, joinCode: '', testAsk: false, pwLock: 0 };
 const UI = { cache: {}, sig: '', miniT: 0, teamT: 0, chatT: 0, ab: {}, wsig: '', perkSig: '', lastHp: 0, vig: 0, cacheCv: null, cacheSv: -1, bannerT: 0, lockHint: false };
 const OPT = { sens: 1, vol: .5, sound: true };
 const MODE = /[?&]local\b/.test(location.search) ? 'local' : 'peer';
@@ -2735,7 +2823,8 @@ function scrMenu(el) {
     '<div class="card col"><b>Vaardigheden en wapens</b><div class="small dim">Koop skills met je persoonlijke goud (salaris uit gespeelde spellen).</div><button class="btn" data-a="shop">Naar de skillwinkel</button></div>' +
     '<div class="card col"><div class="row" style="justify-content:space-between"><b>Instellingen</b><button class="btn sm" data-a="opts">Openen</button></div></div>' +
     '<div class="card col small"><b>Besturing</b><div class="dim">' + (GM.touch ? 'Duim links: lopen (ver duwen = rennen) · rechts slepen: kijken · grote knop: aanvallen · kleine knoppen: skills, springen en tweede aanval · tik op een wapen om te wisselen. In het bouwscherm: tik om te plaatsen, sleep om te schuiven, knijp om te zoomen en te draaien. Het spel helpt je zacht richten.' : 'WASD lopen · muis richten · spatie springen · shift rennen · linker/rechter muisknop aanvallen · Q R F G skills · 1-6 wapens · B bouwscherm · Tab scorebord · Enter chat') + '</div><button class="btn sm" data-a="fs">Volledig scherm</button></div>' +
-    '<div class="row">' + (PROF_TEST ? '<button class="btn sm" data-a="real">Terug naar mijn profiel</button>' : '<button class="btn sm" data-a="test">Proefaccount</button>') + '<button class="btn sm red" data-a="reset">Profiel wissen</button></div></div></div></div>';
+    '<div class="row">' + (PROF_TEST ? '<button class="btn sm" data-a="real">Terug naar mijn profiel</button>' : '<button class="btn sm" data-a="test">Proefaccount</button>') + '<button class="btn sm red" data-a="reset">Profiel wissen</button></div>' +
+    (UIS.testAsk && !PROF_TEST ? '<div class="row" style="margin-top:6px"><input type="password" id="testpw" placeholder="Wachtwoord proefaccount" autocomplete="off" style="flex:1;min-width:0"><button class="btn sm pri" data-a="testok">Open</button><button class="btn sm" data-a="testno">Annuleer</button></div>' : '') + '</div></div></div>';
 }
 function scrOpts(el) {
   el.innerHTML = '<div class="wrap" style="max-width:620px"><div class="logo fancy" style="font-size:44px">Instellingen</div><div class="card col" style="margin-top:16px">' +
@@ -2803,8 +2892,16 @@ const UIA = {
   codeshow() { UIS.showCode = UIS.showCode === 1 ? 0 : 1; uiScreen('menu'); },
   codein() { UIS.showCode = 2; uiScreen('menu'); },
   codeok() { const p = importCode($('codebox').value); if (!p) { UIS.msg = 'Deze bewaarcode klopt niet.'; UIS.msgErr = true; } else { PROF = p; PROF_TEST = false; saveProfile(); UIS.showCode = 0; UIS.msg = 'Voortgang geladen.'; UIS.msgErr = false; } uiScreen('menu'); },
-  test() { PROF = testProfile(); PROF_TEST = true; UIS.msg = ''; uiScreen('menu'); },
-  real() { PROF_TEST = false; PROF = loadProfile(); uiScreen('menu'); },
+  test() { if (PROF_TEST) return; UIS.testAsk = true; UIS.msg = ''; uiScreen('menu'); setTimeout(() => { const i = $('testpw'); if (i) i.focus(); }, 30); },
+  testok() {
+    const now = performance.now(), v = $('testpw') ? $('testpw').value : '';
+    if (now < (UIS.pwLock || 0)) { UIS.msg = 'Even wachten voor je opnieuw probeert.'; UIS.msgErr = true; uiScreen('menu'); return; }
+    if (pwHash('bw|' + v) !== PWH_TEST) { UIS.pwLock = now + 2000; UIS.msg = 'Fout wachtwoord.'; UIS.msgErr = true; UIS.testAsk = true; uiScreen('menu'); setTimeout(() => { const i = $('testpw'); if (i) i.focus(); }, 30); return; }
+    UIA.testgo();
+  },
+  testno() { UIS.testAsk = false; UIS.msg = ''; uiScreen('menu'); },
+  testgo() { PROF = testProfile(); PROF_TEST = true; UIS.testAsk = false; UIS.msg = ''; UIS.msgErr = false; uiScreen('menu'); },
+  real() { PROF_TEST = false; UIS.testAsk = false; PROF = loadProfile(); uiScreen('menu'); },
   reset() { if (confirm('Je profiel en alle voortgang wissen?')) { try { localStorage.removeItem(LSKEY); } catch (e) { /* negeren */ } PROF = null; PROF_TEST = false; UIS.name = ''; uiScreen('create'); } },
   solo() { audioUnlock(); startSolo(); },
   async host() { audioUnlock(); UIS.msg = 'Kamer openen...'; UIS.msgErr = false; $('menumsg').textContent = UIS.msg; try { await hostOpenRoom(MODE); uiScreen('lobby'); } catch (e) { UIS.msg = 'Kamer openen mislukt: ' + (e.message || e); UIS.msgErr = true; leaveGame(); } },
@@ -2825,6 +2922,7 @@ const UIA = {
   perk(d) { const i = +d.i; if (GM.role === 'client') { sendHost({ t: 'perk', i }); if (GM.mi) GM.mi.ch = null; } else pickPerk(ME(), i); UI.perkSig = ''; },
   tool(d) { GM.tool = GM.tool === d.t ? null : d.t; uiSel(null); uiBuildRefresh(); },
   rot() { GM.rot = (GM.rot + 1) % 4; uiBuildRefresh(); },
+  sloop() { GM.tool = GM.tool === 'sloop' ? null : 'sloop'; uiSel(null); uiBuildRefresh(); },
   up() { if (GM.sel) buildDo({ op: 'up', id: GM.sel }); },
   rep() { if (GM.sel) buildDo({ op: 'rep', id: GM.sel }); },
   sell() { if (GM.sel) { buildDo({ op: 'sell', id: GM.sel }); } },
@@ -2835,6 +2933,7 @@ function uiInit() {
   $('scr').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { sfx('click'); UIA[b.dataset.a](b.dataset, b); } });
   ['build', 'perks', 'ready', 'pause'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { e.stopPropagation(); UIA[b.dataset.a](b.dataset, b); } }));
   $('pause').addEventListener('mousedown', e => { if (e.target === $('pause')) $('cv').requestPointerLock(); });
+  $('scr').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'testpw') { e.preventDefault(); UIA.testok(); } });
   const ci = $('chatin'); ci.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Enter') { const t = ci.value.trim(); if (t) { if (GM.role === 'client') sendHost({ t: 'chat', m: t }); else { const n = PROF.name; uiChat(n, t); broadcast({ t: 'chat', n, m: t }); } } uiChatClose(); }
@@ -2867,13 +2966,16 @@ function scoreRender() {
 }
 function uiSel(id) { GM.sel = id; if (!id) setSelect(null); uiBuildRefresh(); }
 
+const ALTCD = { moord: 4, tover: 3, lans: 3, pries: 8 };  // tweede aanvallen met een cooldown (seconden)
 function uiWeapons() {
   const p = ME(); if (!p) return; const wb = $('wbar'), ab = $('abar'); const sig = p.weapons.join() + '|' + p.wi;
   if (sig === UI.wsig) return; UI.wsig = sig;
   wb.innerHTML = p.weapons.map((w, i) => '<div class="slot' + (i === p.wi ? ' on' : '') + '" data-i="' + i + '" title="' + esc(CLS[w].wn) + '"><span class="k">' + (i + 1) + '</span>' + icon(w, 32, hex6(CLS[w].col)) + '</div>').join('');
-  const w = p.weapons[p.wi]; UI.ab = {}; T('tAtk', ATKN[w]); T('tAlt', ALTN[w]);
-  ab.innerHTML = ['q', 'r', 'f', 'g'].map(k => '<div class="slot" id="ab' + k + '" data-k="' + k + '" title="' + esc(AB[w][k].n + ': ' + AB[w][k].d) + '"><span class="k">' + k.toUpperCase() + '</span><div style="font-size:11.5px;padding:0 3px;margin-top:10px">' + esc(AB[w][k].n) + '</div><div class="cd" style="height:0"></div><div class="cdn"></div></div>').join('');
-  ['q', 'r', 'f', 'g'].forEach(k => { const el = $('ab' + k); UI.ab[k] = { el, cd: el.querySelector('.cd'), n: el.querySelector('.cdn'), v: -1, off: null }; });
+  const w = p.weapons[p.wi]; UI.ab = {}; T('tAtk', ATKN[w]); T('tAlt', ALTN[w]); $('tAlt').classList.remove('cdon'); UI.cache.alt = null;
+  const ks = ALTCD[w] && !GM.touch ? ['x', 'q', 'r', 'f', 'g'] : ['q', 'r', 'f', 'g']; UI.abk = ks;
+  const slot = k => { const x = k === 'x', nm = x ? ALTN[w] : AB[w][k].n, tt = x ? CLS[w].rmb : AB[w][k].n + ': ' + AB[w][k].d; return '<div class="slot' + (x ? ' alt' : '') + '" id="ab' + k + '"' + (x ? '' : ' data-k="' + k + '"') + ' title="' + esc(tt) + '"><span class="k">' + (x ? 'RM' : k.toUpperCase()) + '</span><div class="nm" style="font-size:11.5px;padding:0 3px;margin-top:10px">' + esc(nm) + '</div><div class="cd" style="height:0"></div><div class="cdn"></div></div>'; };
+  ab.innerHTML = ks.map(slot).join('');
+  ks.forEach(k => { const el = $('ab' + k); UI.ab[k] = { el, cd: el.querySelector('.cd'), n: el.querySelector('.cdn'), v: -1, off: null, max: null, prev: 0, was: false }; });
 }
 
 function minimap(dt) {
@@ -2897,18 +2999,20 @@ function buildSig() {
 function uiBuildRefresh() {
   const el = $('build'); if (!el) return; const on = GM.inGame && G.view === 'build' && G.phase === 'build'; el.classList.toggle('on', on); if (!on) return;
   UI.sig = buildSig(); const cats = ['Verdediging', 'Geschut', 'Gebouwen']; let html = '<div class="fancy gold" style="font-size:24px">Bouwen</div>';
-  if (GM.tool) { const T_ = ST[GM.tool]; html += '<div class="card col small" style="padding:9px"><b>' + T_.n + '</b><div class="dim">' + esc(T_.d) + '</div>' + (T_.stairs ? '<div>Richting: <b class="gold" style="font-size:20px">' + ['↑', '←', '↓', '→'][GM.rot] + '</b> <button class="btn sm" data-a="rot">Draai (R)</button></div>' : '') + (T_.w > 1 ? '<div class="dim">Neemt ' + T_.w + '×' + T_.h + ' tegels in. Klik om te plaatsen.</div>' : (GM.tool === 'palissade' || GM.tool === 'muur') ? '<div class="dim">Klik en sleep om een rij te bouwen.</div>' : '<div class="dim">Klik om te plaatsen. Esc stopt.</div>') + '</div>'; }
+  if (GM.tool === 'sloop') html += '<div class="card col small" style="padding:9px;border-color:#a33"><b style="color:#ff8a7a">Slopen</b><div class="dim">Tik of klik op een bouwwerk om het meteen te verkopen. Sleep over een gebied om alles daarin te verkopen. Je krijgt 60% van de waarde terug.</div><button class="btn sm" data-a="sloop">Klaar met slopen (X)</button></div>';
+  else if (GM.tool) { const T_ = ST[GM.tool]; html += '<div class="card col small" style="padding:9px"><b>' + T_.n + '</b><div class="dim">' + esc(T_.d) + '</div>' + (T_.stairs ? '<div>Richting: <b class="gold" style="font-size:20px">' + ['↑', '←', '↓', '→'][GM.rot] + '</b> <button class="btn sm" data-a="rot">Draai (R)</button></div>' : '') + (T_.w > 1 ? '<div class="dim">Neemt ' + T_.w + '×' + T_.h + ' tegels in. Klik om te plaatsen.</div>' : (GM.tool === 'palissade' || GM.tool === 'muur') ? '<div class="dim">Klik en sleep om een rij te bouwen.</div>' : '<div class="dim">Klik om te plaatsen. Esc stopt.</div>') + '</div>'; }
   const s = GM.sel ? WD.structs.get(GM.sel) : null;
   if (s) {
-    const T_ = ST[s.t], upc = Math.round(T_.cost * UPM[s.lv]), miss = 1 - s.hp / s.mhp, repc = Math.ceil((T_.cost || 400) * .5 * miss), refund = Math.round(T_.cost * SELL * (1 + UPM[s.lv - 1] * .5 * (s.lv > 1 ? 1 : 0)));
+    const T_ = ST[s.t], upc = Math.round(T_.cost * UPM[s.lv]), miss = 1 - s.hp / s.mhp, repc = Math.ceil((T_.cost || 400) * .5 * miss), refund = sellValue(s);
     const canUp = !T_.fixed && !T_.stairs && !T_.trap && s.lv < 3;
     html += '<div class="card col small" style="padding:9px"><div class="row" style="justify-content:space-between"><b>' + T_.n + '</b><span class="pill">niveau ' + s.lv + '</span></div><div class="bar"><i style="width:' + Math.round(s.hp / s.mhp * 100) + '%"></i></div><div class="dim">' + Math.round(s.hp) + ' / ' + s.mhp + ' levens' + (T_.trap ? ' · ' + (s.ch | 0) + ' ladingen' : '') + '</div><div class="dim">' + esc(T_.d) + '</div>' +
       (canUp ? '<button class="btn sm' + (G.gold >= upc ? ' pri' : '') + '" data-a="up"' + (G.gold >= upc ? '' : ' disabled') + '>Verbeter naar niveau ' + (s.lv + 1) + ' (' + upc + ')</button>' : '') +
       (miss > .001 ? '<button class="btn sm" data-a="rep"' + (G.gold >= repc ? '' : ' disabled') + '>Herstel (' + repc + ')</button>' : '') +
       (T_.fixed ? '' : '<button class="btn sm red" data-a="sell">Verkoop (+' + refund + ')</button>') + '</div>';
   }
+  html += '<button class="btn sm' + (GM.tool === 'sloop' ? ' red' : '') + '" data-a="sloop" style="width:100%;margin-top:4px">' + (GM.tool === 'sloop' ? 'Slopen aan (X)' : 'Slopen / verkopen (X)') + '</button>';
   cats.forEach(c => { html += '<div class="small dim" style="margin-top:4px">' + c + '</div><div class="pal">' + ST_ORDER.filter(t => ST[t].cat === c).map(t => '<button class="pi' + (GM.tool === t ? ' on' : '') + (G.gold < ST[t].cost ? ' no' : '') + '" data-a="tool" data-t="' + t + '">' + ST[t].n + '<small>' + ST[t].cost + ' goud · ' + (ST_ORDER.indexOf(t) + 1) + '</small></button>').join('') + '</div>'; });
-  html += '<div class="small dim" style="margin-top:auto">WASD / pijltjes: kijken rond · Q E: draaien · rechtermuisknop slepen: kantelen · scrollen: zoomen · B of knop hieronder: naar first-person</div><button class="btn sm" data-a="tofp">Naar first-person (B)</button>';
+  html += '<div class="small dim" style="margin-top:auto">WASD / pijltjes: kijken rond · Q E: draaien · rechtermuisknop slepen: kantelen · scrollen: zoomen · X: slopen · Delete: verkoop wat je aanwijst · B of knop hieronder: naar first-person</div><button class="btn sm" data-a="tofp">Naar first-person (B)</button>';
   el.innerHTML = html;
 }
 
@@ -2929,8 +3033,12 @@ function uiHud(dt) {
   const lowpulse = hpp < 30 && !p.down ? (.25 + Math.sin(performance.now() / 260) * .1) : 0, va = Math.max(UI.vig * .8, lowpulse); const vs = 'inset 0 0 130px 35px rgba(220,30,20,' + va.toFixed(2) + ')'; if (UI.cache.vig !== vs) { UI.cache.vig = vs; $('vig').style.boxShadow = vs; }
   // vaardigheden
   const w = p.weapons[p.wi];
-  ['q', 'r', 'f', 'g'].forEach(k => { const a = UI.ab[k]; if (!a) return; const have = mi.ac && mi.ac[k], cd = cdLeft(w + '_' + k), tot = AB[w][k].cd; const v = have ? Math.round(clamp(cd / tot, 0, 1) * 100) : -1, txt = have && cd > .05 ? (cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)) : '';
-    if (a.v !== v) { a.v = v; a.cd.style.height = v < 0 ? '0' : v + '%'; } if (a.off !== !have) { a.off = !have; a.el.classList.toggle('off', !have); } if (a.t !== txt) { a.t = txt; a.n.textContent = txt; } });
+  (UI.abk || []).forEach(k => { const a = UI.ab[k]; if (!a) return; const x = k === 'x', have = x || (mi.ac && mi.ac[k]), cd = have ? cdLeft(w + '_' + (x ? 'rmb' : k)) : 0;
+    if (a.max == null || cd > a.prev + .3) a.max = Math.max(cd, x ? ALTCD[w] : AB[w][k].cd, .1); a.prev = cd;
+    const v = have ? Math.round(clamp(cd / a.max, 0, 1) * 100) : -1, txt = have && cd > .05 ? (cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)) + 's' : '', on = txt !== '';
+    if (a.v !== v) { a.v = v; a.cd.style.height = v < 0 ? '0' : v + '%'; } if (a.off !== !have) { a.off = !have; a.el.classList.toggle('off', !have); } if (a.t !== txt) { a.t = txt; a.n.textContent = txt; a.el.classList.toggle('cdon', on); }
+    if (a.was && !on && have) { a.el.classList.remove('rdy'); void a.el.offsetWidth; a.el.classList.add('rdy'); } a.was = on; });
+  if (GM.touch && ALTCD[w]) { const cx = cdLeft(w + '_rmb'), tx = cx > .05 ? (cx >= 10 ? Math.ceil(cx) : cx.toFixed(1)) + 's' : ALTN[w]; if (UI.cache.alt !== tx) { UI.cache.alt = tx; T('tAlt', tx); $('tAlt').classList.toggle('cdon', cx > .05); } }
   // zwaartepunt: richtkruis en laadring
   D('cross', fp && !p.down && !GM.chatOpen); const ch = p.charge || 0; D('charge', fp && ch > .02); if (ch > .02) { const cg = 'conic-gradient(#ffd24a ' + Math.round(ch * 360) + 'deg,rgba(0,0,0,.35) 0)'; if (UI.cache.cg !== cg) { UI.cache.cg = cg; const c = $('charge'); c.style.background = cg; c.style.webkitMask = c.style.mask = 'radial-gradient(circle,transparent 17px,#000 18px,#000 21px,transparent 22px)'; } }
   // eindbaas
@@ -2966,7 +3074,7 @@ function boot() {
   cv.addEventListener('mousedown', e => { audioUnlock(); mouseDown(e); });
   window.addEventListener('mouseup', mouseUp); window.addEventListener('mousemove', mouseMove);
   cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('pointerlockchange', () => { GM.locked = document.pointerLockElement === cv; if (!GM.locked) { GM.lmb = GM.rmb = false; GM.charge = 0; const p = G.players.get(G.me); if (p) { p.blk = false; p.zoom = false; p.charge = 0; } } });
+  document.addEventListener('pointerlockchange', () => { GM.locked = document.pointerLockElement === cv; GM.lockT = performance.now(); GM.md.x = GM.md.y = 0; if (!GM.locked) { GM.lmb = GM.rmb = false; GM.charge = 0; const p = G.players.get(G.me); if (p) { p.blk = false; p.zoom = false; p.charge = 0; } } });
   document.addEventListener('pointerlockerror', () => { GM.lockFail = true; uiToast('Muisvergrendeling wordt hier geblokkeerd. Open het spel in een eigen tabblad.', 'err'); });
   window.addEventListener('blur', () => { GM.keys = {}; GM.lmb = GM.rmb = false; });
   window.addEventListener('beforeunload', () => { if (GM.role === 'client' && GM.link) { try { GM.link.send({ t: 'leave' }); } catch (e) { /* negeren */ } } });
