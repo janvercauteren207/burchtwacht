@@ -79,6 +79,7 @@ input[type=text]:focus{border-color:var(--gold)}
 #wbar.many .slot{width:50px;height:50px}#wbar.many .slot svg{width:26px;height:26px}
 .slot.off{opacity:.35}.sep{width:12px}
 .slot.alt{border-color:#7a5a3a}.slot.alt .k{font-size:11px}
+.slot.auto{border-color:#8a4a3a;pointer-events:auto;cursor:pointer}.slot.auto.on{border-color:#e0603a;box-shadow:0 0 12px rgba(224,96,58,.6);background:rgba(90,30,20,.85)}
 .slot.cdon{border-color:#6a3a2a}.slot.cdon .nm{opacity:.4}.slot.cdon .cd{background:rgba(0,0,0,.6)}
 .slot .cdn{font-size:22px;color:#fff;-webkit-text-stroke:.6px #000;paint-order:stroke fill}
 .slot.rdy{animation:rdy .7s ease-out}
@@ -509,9 +510,12 @@ function xpTotal(L) { let s = 0; for (let i = 1; i < L; i++) s += xpNeed(i); ret
 const titleOf = (slot, cls, L) => RANKS[wRankAt(slot, L)] + ' ' + CLS[cls].n;   // slot = volgorde waarin je het wapen koos (0 = eerste)
 
 /* salaris en prijzen */
-const SAL = { kill: 1, perWave: .1, elite: 5, boss: 50, reach: 20 };
-const RBASE = [150, 500, 1500, 4500, 13000, 40000];
-function skCost(w, r, i, act) { return Math.round(RBASE[r] * (1 + .75 * w) * (r < 5 ? 1 + .12 * i : 1) * (act ? 1.5 : 1) / 10) * 10; }
+/* Balans (gemeten met test/z23.py): de prijzen per rank volgen het goud dat je verdient tussen de niveaus waarop dat rank opengaat
+   (rank r opent op niveau 10r), en de slotfactor 1 + 2w volgt de extra xp per 50 niveaus. Zo kun je bij niveau 50(w+1) ruim 80% van
+   de skills van wapen w gekocht hebben (bij 12 waves per spel ongeveer 90%, het laatste stuk is de ultieme skill). */
+const SAL = { kill: 3, perWave: .3, elite: 5, boss: 50, reach: 60 };
+const RBASE = [80, 250, 420, 620, 800, 4500];
+function skCost(w, r, i, act) { return Math.round(RBASE[r] * (1 + 2 * w) * (r < 5 ? 1 + .12 * i : 1) * (act ? 1.5 : 1) / 10) * 10; }
 
 /* beweging en spelregels */
 const PL = { r: .42, eye: 1.62, g: 24, jump: 7.6, step: .75, walk: 6.2, sprint: 1.45, hp: 100 };
@@ -2703,7 +2707,9 @@ function buildTerrain() {
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   VW.grid = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16 })); VW.grid.visible = false; VW.scene.add(VW.grid);
   // spawnrichtingen: vlaggen aan de rand
-  const fg = new GB(3); for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const t = (i + 1) / 7 * sz; const p = k === 0 ? [t, 1] : k === 1 ? [sz - 1, t] : k === 2 ? [t, sz - 1] : [1, t]; fg.cyl(p[0], 0, p[1], .08, 3, 0x4a3a2a, 4); fg.box(p[0] + .5, 2.6, p[1], 1, .6, .05, 0x8a2020, 0, true); }
+  const fg = new GB(3); for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const t = (i + 1) / 7 * sz; const p = k === 0 ? [t, 1] : k === 1 ? [sz - 1, t] : k === 2 ? [t, sz - 1] : [1, t];    // steenhoop aan de voet, een dikke lichte stok tot op de grond (ook van ver zichtbaar), een gouden knop en een groot doek
+    fg.cyl(p[0], 0, p[1], .75, .4, 0x8c8a84, 7, .5, .2); fg.cyl(p[0], 0, p[1], .17, 4.4, 0xc9a56a, 6, .13, .1); fg.box(p[0] - .15, 4.4, p[1] - .15, .3, .3, .3, 0xe0bd62, 0);
+    fg.box(p[0] + .98, 3.25, p[1], 1.6, 1.0, .06, 0xa82222, 0, true); fg.box(p[0] + .98, 3.65, p[1], 1.6, .16, .07, 0xe8d8a0, 0, true); }
   VW.scene.add(gbMesh(fg, false, false));
 }
 function mulHexI(c, f) { return (clamp(Math.round(((c >> 16) & 255) * f), 0, 255) << 16) | (clamp(Math.round(((c >> 8) & 255) * f), 0, 255) << 8) | clamp(Math.round((c & 255) * f), 0, 255); }
@@ -3601,7 +3607,7 @@ function autoFight(dt, p, w, mi) {
 }
 function autoToggle(on) {
   GM.auto = on === undefined ? !GM.auto : !!on; GM.autoAim = null; GM.charge = 0; GM.lmb = false;
-  const pl = $('autopill'); if (pl) pl.classList.toggle('on', GM.auto); const tb = $('tAuto'); if (tb) tb.classList.toggle('dn', GM.auto);
+  const pl = $('autopill'); if (pl) pl.classList.toggle('on', GM.auto); const tb = $('tAuto'); if (tb) tb.classList.toggle('dn', GM.auto); const at = $('abT'); if (at) at.classList.toggle('on', GM.auto);
   uiToast(GM.auto ? 'Autofight aan: je blijft staan en valt alles aan binnen bereik (T om te stoppen)' : 'Autofight uit');
 }
 
@@ -4193,7 +4199,8 @@ function uiWeapons() {
   const w = p.weapons[p.wi]; UI.ab = {}; T('tAtk', ATKN[w]); T('tAlt', ALTN[w]); $('tAlt').classList.remove('cdon'); UI.cache.alt = null;
   const ks = ALTCD[w] && !GM.touch ? ['x', 'q', 'r', 'f', 'g'] : ['q', 'r', 'f', 'g']; UI.abk = ks;
   const slot = k => { const x = k === 'x', nm = x ? ALTN[w] : AB[w][k].n, tt = x ? CLS[w].rmb : AB[w][k].n + ': ' + AB[w][k].d; return '<div class="slot' + (x ? ' alt' : '') + '" id="ab' + k + '"' + (x ? '' : ' data-k="' + k + '"') + ' title="' + esc(tt) + '"><span class="k">' + (x ? 'RM' : k.toUpperCase()) + '</span><div class="nm" style="font-size:11.5px;padding:0 3px;margin-top:10px">' + esc(nm) + '</div><div class="cd" style="height:0"></div><div class="cdn"></div></div>'; };
-  ab.innerHTML = ks.map(slot).join('');
+  ab.innerHTML = ks.map(slot).join('') + (GM.touch ? '' : '<div class="slot auto" id="abT" title="Autofight (T): je blijft staan en valt alles aan binnen bereik"><span class="k">T</span><div class="nm" style="font-size:11.5px;padding:0 3px;margin-top:10px">Autofight</div></div>');
+  { const at = $('abT'); if (at) { at.classList.toggle('on', !!GM.auto); at.onclick = () => autoToggle(); } }
   ks.forEach(k => { const el = $('ab' + k); UI.ab[k] = { el, cd: el.querySelector('.cd'), n: el.querySelector('.cdn'), v: -1, off: null, max: null, prev: 0, was: false }; });
 }
 
