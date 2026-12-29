@@ -86,7 +86,7 @@ input[type=text]:focus{border-color:var(--gold)}
 @keyframes rdy{0%{box-shadow:0 0 0 0 rgba(255,224,120,.95);border-color:#ffe078;background:rgba(120,96,30,.9)}100%{box-shadow:0 0 18px 8px rgba(255,224,120,0)}}
 .tb.cdon{opacity:.55}
 .tr{position:absolute;right:12px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-#mini{border:2px solid #5a4a30;border-radius:8px;background:rgba(10,10,10,.5);width:156px;height:156px}
+#mini{border:2px solid #5a4a30;border-radius:8px;background:rgba(10,10,10,.5);width:176px;height:176px}
 .br{position:absolute;right:12px;bottom:12px;width:330px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
 #chatlog{max-height:150px;overflow:hidden;font-size:15px;text-shadow:0 1px 3px #000;display:flex;flex-direction:column;justify-content:flex-end}
 #chatlog div{background:rgba(0,0,0,.35);padding:1px 7px;border-radius:5px;margin-top:2px}
@@ -234,6 +234,17 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
 .touch #qm.on{display:grid}.touch #qm>.small{grid-column:1/3}.touch #qm .btn{padding:5px 8px;font-size:12px}
 .touch #perks{z-index:20;left:calc((100vw - 128px) / 2);top:50%;transform:translate(-50%,-50%);gap:8px}.touch .perk{width:min(150px,calc((100vw - 192px) / 3));padding:8px;font-size:13px}.touch .perk b{font-size:15px}
 #perks{z-index:20}
+
+/* verkennen: hint, tekstballon, opdrachtenlijst */
+#xhint{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:none;padding:7px 16px;border-radius:20px;background:rgba(26,34,18,.88);border:1px solid #9bd86a;color:#e8f6d8;font:600 15px/1.2 inherit;text-shadow:0 1px 2px #000;cursor:pointer;pointer-events:auto;z-index:13}
+#xbub{position:absolute;left:50%;bottom:178px;transform:translateX(-50%);max-width:min(520px,80vw);display:none;flex-direction:column;gap:3px;padding:10px 16px;border-radius:12px;background:rgba(24,20,14,.9);border:1px solid #c9a56a;text-shadow:0 1px 2px #000;pointer-events:none;z-index:12}
+#xbub.on{display:flex;animation:tin .25s}#xbub b{color:var(--gold);font-size:15px}#xbub span{font-size:15px;line-height:1.35}
+#xtrack{position:absolute;left:12px;top:12px;display:none;max-width:290px;padding:8px 12px;border-radius:10px;background:rgba(20,16,12,.72);border:1px solid #5a4a30;pointer-events:none}
+#xtrack .xt{color:var(--gold);font-weight:700;margin-bottom:3px}#xtrack .xq{display:flex;flex-direction:column;margin-top:4px}#xtrack .xq b{font-size:13px}#xtrack .xq span{font-size:12px;color:var(--dim)}
+.touch #xtrack{display:none!important}
+.touch #xhint{position:static;transform:none;font-size:13px;padding:5px 14px}
+.touch #xbub{left:calc(134px + env(safe-area-inset-left));right:calc(var(--cl) + env(safe-area-inset-right));transform:none;bottom:62px;max-width:none;padding:6px 10px}
+.touch #xbub b,.touch #xbub span{font-size:12px}
 </style>
 </head>
 <body>
@@ -259,14 +270,14 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
     <div class="small"><span id="sal" class="gold"></span> <span class="dim">salaris tot nu</span></div>
   </div>
   <div class="bc"><div id="wbar" class="row" style="gap:6px"></div><div class="sep"></div><div id="abar" class="row" style="gap:6px"></div></div>
-  <div class="tr"><canvas id="mini" width="156" height="156"></canvas><div id="team" class="col small" style="gap:4px;width:156px"></div></div>
+  <div class="tr"><canvas id="mini" width="176" height="176"></canvas><div id="team" class="col small" style="gap:4px;width:176px"></div></div>
   <div class="br"><div id="chatlog"></div><input id="chatin" class="pe" type="text" maxlength="140" placeholder="Bericht aan het team... (Enter = verstuur, Esc = sluiten)" autocomplete="off"></div>
   <div id="cross"></div><div id="charge"></div>
   <div id="banner"><div class="t fancy" id="bt"></div><div class="s" id="bs"></div><div class="s2" id="bs2"></div></div>
-  <div id="pings"></div><div id="qm" class="card pe"></div><div id="wxl"></div>
+  <div id="pings"></div><div id="xtrack"></div><div id="xbub"></div><div id="qm" class="card pe"></div><div id="wxl"></div>
   <div id="down"><div class="fancy" style="font-size:42px;color:#ff9a8a">Je bent gevallen</div><div id="downs" style="font-size:19px"></div></div>
   <div id="perks"></div>
-  <div id="bband"><div id="autopill">AUTOFIGHT aan<span class="lg"> · je staat stil en valt alles aan binnen bereik · T om te stoppen</span></div><div id="hint"></div><div id="bbar"><button id="tBuild" class="tb pill2">Bouwen</button><button id="ready" class="btn pri pe" data-a="ready">Klaar - start de wave</button></div></div>
+  <div id="bband"><div id="autopill">AUTOFIGHT aan<span class="lg"> · je staat stil en valt alles aan binnen bereik · T om te stoppen</span></div><div id="hint"></div><button id="xhint" class="pe" data-a="xtalk"></button><div id="bbar"><button id="tBuild" class="tb pill2">Bouwen</button><button id="ready" class="btn pri pe" data-a="ready">Klaar - start de wave</button></div></div>
   <div id="build" class="card pe"></div>
   <div id="tui">
     <div id="joy"><i id="joyk"></i></div>
@@ -275,7 +286,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   </div>
 </div>
 <div id="softlock">Klik of druk op een toets om je muis te vangen</div>
-<div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:14px">Klik om verder te spelen</div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn fsbtn" data-a="fs" style="display:none">Volledig scherm</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
+<div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:6px">Klik om verder te spelen</div><div id="xsum" class="small gold" style="margin-bottom:12px"></div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn fsbtn" data-a="fs" style="display:none">Volledig scherm</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
 <div id="score" class="card"></div>
 <div id="scr" class="scr"></div>
 <div id="rotmsg"><div class="card tc"><div class="fancy gold" style="font-size:30px">Draai je toestel</div><div class="dim">Burchtwacht speel je het best in liggende stand.</div></div></div>
@@ -453,7 +464,9 @@ const EN = {
   boss1: { n: 'Zwartvaan de Heerser', hp: 2400, dmg: 50, spd: 2.7, reach: 3.2, rate: 1.5, r: 1.0, h: 3.0, xp: 400, gold: 350, boss: 1, big: 1, arm: .3, sdm: 3 },
   boss2: { n: 'Grol de Brekeram', hp: 4200, dmg: 0, spd: 2.1, reach: 3, rate: 1.4, r: 1.7, h: 3.4, xp: 450, gold: 400, boss: 1, big: 1, sdm: 16 },
   boss3: { n: 'Rovershoofd Morwen', hp: 2900, dmg: 44, spd: 3.1, reach: 2.6, rate: 1.2, r: .9, h: 2.6, xp: 450, gold: 400, boss: 1, big: 1, arm: .2, sdm: 2 },
-  boss4: { n: 'Gorm de Steenreus', hp: 3600, dmg: 55, spd: 2.3, reach: 3.6, rate: 1.8, r: 1.3, h: 4.2, xp: 520, gold: 450, boss: 1, big: 1, arm: .15, sdm: 3, shield: .35 }
+  boss4: { n: 'Gorm de Steenreus', hp: 3600, dmg: 55, spd: 2.3, reach: 3.6, rate: 1.8, r: 1.3, h: 4.2, xp: 520, gold: 450, boss: 1, big: 1, arm: .15, sdm: 3, shield: .35 },
+  bandiet: { n: 'Bandiet', hp: 110, dmg: 10, spd: 3.2, reach: 1.7, rate: 1.2, r: .5, h: 1.8, xp: 8, gold: 6, from: 99, cost: 99, w: 0, camp: 1 },
+  mimic: { n: 'Mimic', hp: 190, dmg: 15, spd: 3.6, reach: 1.9, rate: 1.0, r: .6, h: 1.2, xp: 16, gold: 10, from: 99, cost: 99, w: 0, camp: 1 }
 };
 const BOSSES = ['boss1', 'boss2', 'boss3', 'boss4'];
 /* eigen trucs van de baas, voor in het scherm */
@@ -640,7 +653,7 @@ let PROF = null, PROF_TEST = false;
 const SKORDER = []; WIDS.forEach(w => SKILLS[w].forEach(s => SKORDER.push(s.id)));
 
 function newProfile(name, cls) {
-  return { v: 1, name: (name || 'Wachter').slice(0, 16), weapons: [cls], xp: 0, gold: 0, own: {}, st: { runs: 0, best: 0, kills: 0, earned: 0 }, ach: {}, cnt: { sap: 0, vleer: 0, heler: 0, boss: 0, evs: 0 }, daily: { dn: '', last: '', streak: 0 }, made: Date.now() };
+  return { v: 1, name: (name || 'Wachter').slice(0, 16), weapons: [cls], xp: 0, gold: 0, own: {}, st: { runs: 0, best: 0, kills: 0, earned: 0 }, ach: {}, cnt: { sap: 0, vleer: 0, heler: 0, boss: 0, evs: 0 }, daily: { dn: '', last: '', streak: 0 }, disc: '', xc: { ch: 0, q: 0, camp: 0 }, made: Date.now() };
 }
 function saveProfile() { if (PROF_TEST || !PROF) return; try { localStorage.setItem(LSKEY, JSON.stringify(PROF)); } catch (e) { /* opslag vol of niet beschikbaar */ } }
 function loadProfile() {
@@ -656,6 +669,8 @@ function sanitize(p) {
   const ach = {}; Object.keys(p.ach || {}).forEach(k => { if (ACHBY[k]) ach[k] = +p.ach[k] || 1; }); p.ach = ach;
   const c = p.cnt || {}; p.cnt = { sap: Math.max(0, +c.sap || 0), vleer: Math.max(0, +c.vleer || 0), heler: Math.max(0, +c.heler || 0), boss: Math.max(0, +c.boss || 0), evs: (+c.evs || 0) & 15 };
   const d = p.daily || {}; p.daily = { dn: String(d.dn || '').slice(0, 10), last: String(d.last || '').slice(0, 10), streak: Math.max(0, Math.min(9999, +d.streak || 0)) };
+  p.disc = String(p.disc || '').replace(/[^01]/g, '').slice(0, 64);
+  const x = p.xc || {}; p.xc = { ch: Math.max(0, Math.min(1e6, +x.ch || 0)), q: Math.max(0, Math.min(1e6, +x.q || 0)), camp: Math.max(0, Math.min(1e6, +x.camp || 0)) };
   return p;
 }
 function testProfile() {
@@ -667,11 +682,13 @@ const profLv = p => lvOf(p.xp).lv;
 function addXp(p, amt) { const a = profLv(p); p.xp = Math.min(xpTotal(MAXLV), p.xp + amt); return profLv(p) - a; }
 
 /* bewaarcode om je voortgang mee te nemen naar een ander apparaat */
+function discHex(d) { let h = ''; for (let i = 0; i < d.length; i += 4) h += parseInt(d.slice(i, i + 4).padEnd(4, '0'), 2).toString(16); return h; }
+function hexDisc(h) { h = String(h || ''); let d = ''; for (let i = 0; i < h.length; i++) d += (parseInt(h[i], 16) | 0).toString(2).padStart(4, '0'); return d.slice(0, 64); }
 function exportCode(p) {
   let bits = ''; SKORDER.forEach(id => { bits += p.own[id] ? '1' : '0'; });
   let hex = ''; for (let i = 0; i < bits.length; i += 4) hex += parseInt(bits.slice(i, i + 4).padEnd(4, '0'), 2).toString(16);
   let ab = ''; ACH.forEach(a => { ab += p.ach[a.id] ? '1' : '0'; }); let ahex = ''; for (let i = 0; i < ab.length; i += 4) ahex += parseInt(ab.slice(i, i + 4).padEnd(4, '0'), 2).toString(16);
-  const body = JSON.stringify([p.name, p.weapons.map(w => WIDS.indexOf(w)).join(''), Math.floor(p.xp), Math.floor(p.gold), hex, p.st.runs, p.st.best, p.st.kills, p.st.earned, ahex, [p.cnt.sap, p.cnt.vleer, p.cnt.heler, p.cnt.boss, p.cnt.evs], p.daily.dn, p.daily.last, p.daily.streak]);
+  const body = JSON.stringify([p.name, p.weapons.map(w => WIDS.indexOf(w)).join(''), Math.floor(p.xp), Math.floor(p.gold), hex, p.st.runs, p.st.best, p.st.kills, p.st.earned, ahex, [p.cnt.sap, p.cnt.vleer, p.cnt.heler, p.cnt.boss, p.cnt.evs], p.daily.dn, p.daily.last, p.daily.streak, discHex(p.disc), [p.xc.ch, p.xc.q, p.xc.camp]]);
   const b64 = btoa(unescape(encodeURIComponent(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return 'BW1.' + b64 + '.' + adler(b64).toString(36);
 }
@@ -687,6 +704,8 @@ function importCode(code) {
     if (typeof a[9] === 'string') for (let i = 0; i < ACH.length; i++) { if ((parseInt(a[9][i >> 2], 16) >> (3 - (i & 3))) & 1) p.ach[ACH[i].id] = Date.now(); }
     if (Array.isArray(a[10])) p.cnt = { sap: +a[10][0] || 0, vleer: +a[10][1] || 0, heler: +a[10][2] || 0, boss: +a[10][3] || 0, evs: +a[10][4] || 0 };
     p.daily = { dn: String(a[11] || ''), last: String(a[12] || ''), streak: +a[13] || 0 };
+    if (typeof a[14] === 'string') p.disc = hexDisc(a[14]);
+    if (Array.isArray(a[15])) p.xc = { ch: +a[15][0] || 0, q: +a[15][1] || 0, camp: +a[15][2] || 0 };
     return sanitize(p);
   } catch (e) { return null; }
 }
@@ -740,14 +759,22 @@ const ACH = [
   { id: 'lv100', n: 'Veteraan', d: 'Bereik level 100.', r: 700, ck: c => c.lvl >= 100 },
   { id: 'lv200', n: 'Held van het Rijk', d: 'Bereik level 200.', r: 1500, ck: c => c.lvl >= 200 },
   { id: 'daily1', n: 'Dagelijkse plicht', d: 'Voltooi een dagelijkse uitdaging.', r: 200, ck: () => false },
-  { id: 'daily7', n: 'Gewoontedier', d: 'Voltooi de dagelijkse uitdaging zeven dagen achter elkaar.', r: 1000, ck: () => false }
+  { id: 'daily7', n: 'Gewoontedier', d: 'Voltooi de dagelijkse uitdaging zeven dagen achter elkaar.', r: 1000, ck: () => false },
+  { id: 'ont10', n: 'Wandelaar', d: 'Ontdek 10 plekken buiten het kasteel.', r: 150, ck: c => c.disc >= 10, pg: c => c.disc, mx: 10 },
+  { id: 'ont20', n: 'Padvinder', d: 'Ontdek 20 plekken buiten het kasteel.', r: 350, ck: c => c.disc >= 20, pg: c => c.disc, mx: 20 },
+  { id: 'ont30', n: 'Ontdekkingsreiziger', d: 'Ontdek 30 plekken buiten het kasteel.', r: 600, ck: c => c.disc >= 30, pg: c => c.disc, mx: 30 },
+  { id: 'ont40', n: 'Kaartmaker', d: 'Ontdek alle 40 plekken buiten het kasteel.', r: 1200, ck: c => c.disc >= 40, pg: c => c.disc, mx: 40 },
+  { id: 'kist10', n: 'Kistjesjager', d: 'Open 10 kistjes.', r: 150, ck: c => c.xch >= 10, pg: c => c.xch, mx: 10 },
+  { id: 'kist50', n: 'Schatgraver', d: 'Open 50 kistjes.', r: 600, ck: c => c.xch >= 50, pg: c => c.xch, mx: 50 },
+  { id: 'quest1', n: 'Hulpvaardig', d: 'Voltooi een quest voor een bewoner van de omgeving.', r: 150, ck: c => c.xq >= 1 },
+  { id: 'quest5', n: 'Held van het Land', d: 'Voltooi 5 quests voor bewoners van de omgeving.', r: 700, ck: c => c.xq >= 5, pg: c => c.xq, mx: 5 }
 ];
 const ACHBY = {}; ACH.forEach(a => { ACHBY[a.id] = a; });
 
 function achCtx() {
   const st = {}; let nst = 0, maxSp = 0; WD.structs.forEach(s => { st[s.t] = (st[s.t] || 0) + 1; if (!ST[s.t].fixed && !ST[s.t].moat) nst++; if (s.sp && s.sp.length > maxSp) maxSp = s.sp.length; });
   const mi = getMI(), r = GM.run || {};
-  return { wave: G.reached | 0, kills: (PROF.st.kills | 0) + (mi.kl || 0), lvl: profLv(PROF), cnt: PROF.cnt, st, nst, maxSp, flaw: r.flawMax || 0, gold: r.goldMax || 0, players: G.players.size };
+  return { wave: G.reached | 0, kills: (PROF.st.kills | 0) + (mi.kl || 0), lvl: profLv(PROF), cnt: PROF.cnt, st, nst, maxSp, flaw: r.flawMax || 0, gold: r.goldMax || 0, players: G.players.size, disc: discCount(), xch: (PROF.xc && PROF.xc.ch) | 0, xq: (PROF.xc && PROF.xc.q) | 0, xcamp: (PROF.xc && PROF.xc.camp) | 0 };
 }
 function achGive(id) {
   if (!PROF || PROF_TEST || PROF.ach[id]) return; const a = ACHBY[id]; if (!a) return;
@@ -772,9 +799,11 @@ function achEvent(ev) {
       if (ev.evt) c.evs |= { storm: 1, nacht: 2, flank: 4, maan: 8 }[ev.evt] || 0;
       chk = true; break;
     }
+    case 'chest': PROF.xc.ch++; chk = true; break;
+    case 'xdone': if (ev.q === 'camp') PROF.xc.camp++; else PROF.xc.q++; chk = true; break;
     case 'over': chk = true; break;
   }
-  if (chk) achCheck();
+  if (chk) { achCheck(); saveProfile(); }
   dailyCheck(ev);
 }
 
@@ -839,10 +868,40 @@ const structAt = (tx, tz) => inMap(tx, tz) ? WD.structs.get(WD.occ[ti(tx, tz)]) 
 /* wat je aanwijst in het bouwscherm: eerst het geschut bovenop, anders het bouwwerk zelf */
 const structTopAt = (tx, tz) => inMap(tx, tz) ? (WD.structs.get(WD.occ2[ti(tx, tz)]) || WD.structs.get(WD.occ[ti(tx, tz)])) : null;
 const mountY = (type, tx, tz) => ST[type] && ST[type].mount && inMap(tx, tz) && WD.kind[ti(tx, tz)] === 2 && !WD.occ2[ti(tx, tz)] ? WD.top[ti(tx, tz)] : 0;
+/* ---------- bewandelbaar buitenland: vier hoekzakken buiten de kaartrand ----------
+   Spelers mogen via de hoeken de kaart uit (zak van OUTD m diep, langs de rand tot OUTLANE m van de hoek). Vijanden spawnen pas vanaf 30 m van een hoek,
+   en blijven altijd binnen de kaart (kindAt buiten de kaart is massief). Alles daarbuiten is een bergrand die niet te beklimmen is. De kaart zelf blijft vlak. */
+const OUTD = 40, OUTLANE = 24, MSPAN = MAP * TILE;
+function rectDist(u, v, u0, u1, v0, v1) { const du = Math.max(u0 - u, 0, u - u1), dv = Math.max(v0 - v, 0, v - v1); return Math.hypot(du, dv); }
+/* afstand tot het dichtstbijzijnde toegankelijke buitengebied (0 = je mag er staan) */
+function pocketDist(x, z) {
+  let best = 1e9;
+  for (let k = 0; k < 4; k++) {
+    const u = (k & 1) ? MSPAN - x : x, v = (k & 2) ? MSPAN - z : z;
+    best = Math.min(best, rectDist(u, v, -OUTD, 0, -OUTD, 0), rectDist(u, v, -OUTD, 0, 0, OUTLANE), rectDist(u, v, 0, OUTLANE, -OUTD, 0));
+  }
+  return best;
+}
+const outDepth = (x, z) => Math.hypot(x < 0 ? -x : x > MSPAN ? x - MSPAN : 0, z < 0 ? -z : z > MSPAN ? z - MSPAN : 0);
+function outerOk(x, z) { return outDepth(x, z) === 0 || pocketDist(x, z) === 0; }
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* hoogte van het buitenland: zachte heuvels in de zakken, een bergrand eromheen, binnen de kaart altijd 0 */
+function outerH(x, z) {
+  const d = outDepth(x, z); if (d === 0) return 0;
+  const pd = pocketDist(x, z), base = sstep(0, 14, d), fade = 1 - sstep(44, 62, d);
+  let h = base * Math.max(0, 1.0 + (vnoise(x * .04 + 3, z * .04 + 9) - .42) * 2.6 + (vnoise(x * .1 + 5, z * .1) - .5) * .6);
+  for (let k = 0; k < 4; k++) {   // een uitkijkheuvel in elke zak
+    const cx = (k & 1) ? MSPAN + 24 : -24, cz = (k & 2) ? MSPAN + 24 : -24, r2 = ((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (15 * 15);
+    if (r2 < 9) h += 3.8 * Math.exp(-r2 * 1.4) * base;
+  }
+  h *= 1 - sstep(0, 16, pd);
+  const ridge = (8 + vnoise(x * .03 + 11, z * .03 + 4) * 4) * sstep(0, 18, pd) * base * (1 - sstep(34, 60, d));
+  return (h * fade + ridge);
+}
 /* hoogte van het loopvlak op een punt (voor spelers) */
 function surfH(x, z) {
   const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE);
-  if (!inMap(tx, tz)) return 0;
+  if (!inMap(tx, tz)) return outerH(x, z);
   const k = ti(tx, tz), kd = WD.kind[k];
   if (kd === 2) return WD.top[k];
   if (kd === 3) {
@@ -866,7 +925,7 @@ const CHK = [[0, 0], [.42, 0], [-.42, 0], [0, .42], [0, -.42], [.3, .3], [-.3, .
 function standOk(x, z, y) {
   for (let i = 0; i < CHK.length; i++) {
     const px = x + CHK[i][0], pz = z + CHK[i][1], tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
-    if (!inMap(tx, tz)) return false;
+    if (!inMap(tx, tz)) { if (!outerOk(px, pz) || outerH(px, pz) > y + PL.step) return false; continue; }
     const kd = WD.kind[ti(tx, tz)];
     if (kd === 1) return false;
     if ((kd === 2 || kd === 3) && surfH(px, pz) > y + PL.step) return false;
@@ -996,7 +1055,7 @@ function resetGame() {
     if (i === 31 && j === 37) mkStruct('poort', i, j, 0); else mkStruct('palissade', i, j, 0);
   }
   wdRebuild(); recalcBonus(); buildFlow();
-  G.timer = WAVE.buildFirst;
+  G.timer = WAVE.buildFirst; exploreReset(); exploreBuild();
   G.players.forEach(p => { p.down = false; p.hp = p.mhp; p.ready = false; p.kills = 0; p.sal = 0; p.xpRun = 0; p.perks = []; p.buffs = []; p.choices = null; p.ev = 0; spawnAt(p); recalc(p, 1); });
 }
 function mkStruct(t, x, z, rot) {
@@ -1037,6 +1096,7 @@ function recalc(p, fresh) {
 function recalcBonus() {
   let d = 0, g = 0, reg = 0; G.farms = [];
   WD.structs.forEach(s => { if (s.t === 'smidse') d += .06 * FXM[s.lv - 1]; if (s.t === 'markt') g += .08 * FXM[s.lv - 1]; if (s.t === 'kapel') reg += 2 * FXM[s.lv - 1]; });
+  if (G.ex && G.ex.bless && G.ex.bless === G.wave && G.phase === 'wave') { d += XR.bless; g += XR.bless; }
   G.bon = { dmg: Math.min(.6, d), gold: Math.min(.8, g), reg: Math.min(5, reg) };
 }
 function setWeapon(p, i) { if (i < 0 || i >= p.weapons.length || i === p.wi || p.down) return; p.wi = i; recalc(p); }
@@ -1051,12 +1111,12 @@ function hurtStruct(s, dmg) {
     G.lostStr++; WD.structs.delete(s.id); wdRebuild(); recalcBonus(); G.flowDirty = true; G.sv++;
   }
 }
-function hurtP(p, dmg, src) {
+function hurtP(p, dmg, src, floor) {
   if (p.down || p.left || G.phase === 'over') return 0;
   if (p.inv > G.t) return 0;
   let m = 1 - p.fx.arm; if (p.blk && p.weapons[p.wi] === 'ridder') m *= .22;
   const d = dmg * Math.max(.1, m);
-  p.hp -= d; p.dmgT = G.t; p.hurtAmt = (p.hurtAmt || 0) + d;
+  p.hp -= d; if (floor && p.hp < floor) p.hp = floor; p.dmgT = G.t; p.hurtAmt = (p.hurtAmt || 0) + d;
   if (src && p.fx.thorn && src.hp > 0) dealEnemy(src, d * p.fx.thorn * 4, null, { nofx: 1 });
   if (p.hp <= 0) { p.hp = 0; p.down = true; p.revT = 0; p.blk = false; emit('pdown', { id: p.id, x: p.x, z: p.z }); checkAllDown(); }
   return d;
@@ -1106,6 +1166,7 @@ function absorb(e, d) {
 function dotEnemy(e, amt) { amt = absorb(e, amt); e.hp -= amt; if (e.hp <= 0) killEnemy(e, G.players.get(e.last)); }
 function killEnemy(e, p) {
   if (e.dead) return; e.dead = true; G.enemies.delete(e.id);
+  if (e.camp) { if (p) p.kills++; emit('kill', { id: e.id, t: e.t, x: e.x, z: e.z, y: e.y || 0, el: 0, g: 0 }); exploreKillCamp(e, p); return; }
   const T = EN[e.t], mult = e.el ? 5 : 1;
   const rw = G.event ? EVENTS[G.event.id].rw : 1;
   const gold = T.gold * (1 + .05 * G.wave) * (e.el ? 3 : 1) * (1 + G.bon.gold + G.grp.gold) * rw;
@@ -1125,7 +1186,7 @@ function planWave(w) {
   let budget = (8 + 5.5 * w + .12 * w * w) * (1 + .7 * (n - 1)) * (1 + Math.min(avgLevel(), MAXLV) / 300);
   const list = [];
   if (w % 5 === 0) { list.push(BOSSES[(w / 5 - 1) % BOSSES.length]); budget *= .7; }
-  const types = Object.keys(EN).filter(k => !EN[k].boss && EN[k].from <= w);
+  const types = Object.keys(EN).filter(k => !EN[k].boss && !EN[k].camp && EN[k].from <= w);
   const tot = types.reduce((s, k) => s + EN[k].w, 0);
   while (budget > 0 && list.length < 900) {
     let r = Math.random() * tot, t = types[0];
@@ -1141,6 +1202,7 @@ function planWave(w) {
   return bosses.concat(out);
 }
 function startWave() {
+  exploreWaveStart();
   G.wave++; G.reached = G.wave; G.phase = 'wave'; G.timer = 0;
   let evt = '';
   if (G.mod && G.mod.ev) evt = G.mod.ev;
@@ -1148,6 +1210,7 @@ function startWave() {
   G.event = evt ? { id: evt, wa: rnd(0, Math.PI * 2), nb: G.t + rnd(8, 13) } : null; G.lastEv = evt; G.lostStr = 0;
   const plan = planWave(G.wave), sides = [0, 1, 2, 3].sort(() => Math.random() - .5).slice(0, Math.min(4, (G.wave < 3 ? 1 : G.wave < 8 ? 2 : 3) + (evt === 'flank' ? 1 : 0)));
   const dur = clamp(50 + G.wave * 3.5, 50, 150);
+  recalcBonus();
   G.spawn = { plan, i: 0, sides, next: G.t + 4, gap: Math.max(.12, dur / plan.length), done: false, started: G.t, total: plan.length };
   G.players.forEach(p => { p.ready = false; p.choices = null; });
   emit('wave', { w: G.wave, n: plan.length, boss: G.wave % 5 === 0 ? 1 : 0, sides, evt, wa: G.event ? r2(G.event.wa) : 0, bt: G.wave % 5 === 0 ? plan[0] : '' });
@@ -1218,7 +1281,7 @@ function structTarget(e, T, k) {
 const isAlly = e => e.cv ? e.cv.m === 1 && e.cv.t > G.t : !!(((e.fl | 0) & 32));
 const isBerserk = e => e.cv ? e.cv.m === 2 && e.cv.t > G.t : !!(((e.fl | 0) & 64));
 const cdmg = T => T.dmg > 0 ? T.dmg : (T.sdm ? 8 + T.sdm * 3 : 14);
-function hostileCount() { let n = 0; G.enemies.forEach(e => { if (!isAlly(e)) n++; }); return n; }
+function hostileCount() { let n = 0; G.enemies.forEach(e => { if (!e.camp && !isAlly(e)) n++; }); return n; }
 function canConv(e, p, ult) {
   if (!e || e.dead || e.hp <= 0 || isAlly(e)) return false; const T = EN[e.t];
   if (ult) return true; if (T.boss) return false; if (T.big && !(p.fx.mind >= 1)) return false; return true;
@@ -1695,6 +1758,7 @@ function endWave() {
   G.perkEnd = G.t + WAVE.perkTime;
   if (G.bon.reg || true) WD.structs.forEach(s => { if (s.t === 'kapel') s.hp = s.mhp; });
   emit('wavedone', { w, bonus: Math.round(bonus + inc), evt: G.event ? G.event.id : '', lost: G.lostStr | 0 }); G.event = null;
+  exploreWaveEnd(); recalcBonus(); exploreBuild();
 }
 function endGame(why) {
   if (G.phase === 'over') return; G.phase = 'over'; G.over = { why, wave: G.reached, t: G.t };
@@ -1722,7 +1786,7 @@ function simTick(dt) {
     if (G.event && G.event.id === 'storm' && G.t >= G.event.nb) { G.event.nb = G.t + rnd(7, 12); stormStrike(); }
     if (sp && sp.done && hostileCount() === 0) endWave();
   }
-  updProj(dt); updZones(dt); updPlayers(dt);
+  updProj(dt); updZones(dt); updPlayers(dt); exploreTick(dt);
 }
 /* ---------- bouwen (alleen host) ---------- */
 /* wat het kost om alle beschadigde bouwwerken te herstellen */
@@ -1797,7 +1861,7 @@ const aspd = p => 1 + p.fx.asp;
 function aimOf(a) { const l = Math.hypot(a.dx, a.dy, a.dz) || 1; return { x: a.x, y: a.y, z: a.z, dx: a.dx / l, dy: a.dy / l, dz: a.dz / l, c: clamp(a.c || 0, 0, 1) }; }
 function groundPt(a, maxd) {
   const t = a.dy < -.02 ? Math.min(maxd, -a.y / a.dy) : maxd;
-  return { x: clamp(a.x + a.dx * t, 1, MAP * TILE - 1), z: clamp(a.z + a.dz * t, 1, MAP * TILE - 1) };
+  return { x: clamp(a.x + a.dx * t, 1 - OUTD, MAP * TILE + OUTD - 1), z: clamp(a.z + a.dz * t, 1 - OUTD, MAP * TILE + OUTD - 1) };
 }
 function shoot(p, a, o) {
   const fx = p.fx, yaw = Math.atan2(a.dx, a.dz), hl = Math.hypot(a.dx, a.dz), pit = Math.atan2(a.dy, hl);
@@ -2152,7 +2216,7 @@ function addStruct(gb, s, hpf) {
       if (sp.includes('steun')) [[-3.2, -1.3], [-3.2, 1.3], [3.2, -1.3], [3.2, 1.3], [-1.3, -3.2], [1.3, -3.2], [-1.3, 3.2], [1.3, 3.2]].forEach(q => { gb.box(q[0], 1.4, q[1], Math.abs(q[0]) > 3 ? .8 : 1.0, 2.8, Math.abs(q[1]) > 3 ? .8 : 1.0, 0x8a867e, .08, true); gb.box(q[0], 2.9, q[1], Math.abs(q[0]) > 3 ? 1.0 : 1.2, .3, Math.abs(q[1]) > 3 ? 1.0 : 1.2, 0x74706a, .05, true); });
       if (sp.includes('boog')) [[-1.7, 3.0], [1.7, 3.0], [0, -3.0]].forEach(q => { gb.box(q[0], 3.95, q[1], .34, .6, .24, 0x3a5a8a, .05, true); gb.box(q[0], 4.4, q[1], .26, .26, .26, EN_COL.skin, .04, true); gb.cyl(q[0], 4.46, q[1], .2, .2, 0x8a8e96, 6, .15); gb.box(q[0] + .3, 4.1, q[1] + .1, .06, .8, .06, WOOD, 0, true); });
       if (sp.includes('vuur')) { gb.cyl(0, 3.4, 0, .62, .55, 0x2a2a2e, 8, .8); gb.cyl(0, 3.95, 0, .72, .1, 0x4a4a52, 8, .72); gb.cyl(0, 4.0, 0, .55, .08, 0xff5a20, 8, .55); [[0, 0, .5], [.2, .1, .4], [-.2, -.1, .38]].forEach(f => gb.cyl(f[0], 4.05, f[1], .2, f[2] + .4, 0xffa030, 5, 0)); }
-      if (sp.includes('elite')) { gb.box(0, 3.15, 0, 6.2, .22, 6.2, 0xd0a020, .04, true); gb.box(.9, 8.2, 0, 1.5, 1.0, .05, 0xd0a020, .03, true); gb.box(.9, 8.2, .03, .5, .5, .03, 0x14110f, 0, true); }
+      if (sp.includes('elite')) { gb.box(0, 3.15, 0, 6.2, .22, 6.2, 0xd0a020, .04, true); gb.cyl(0, 6.9, 0, .06, 2.3, WOOD2, 5); gb.box(.9, 8.2, 0, 1.5, 1.0, .05, 0xd0a020, .03, true); gb.box(.9, 8.2, .03, .5, .5, .03, 0x14110f, 0, true); }
       break;
     }
     case 'poort': {
@@ -2247,8 +2311,15 @@ function addStruct(gb, s, hpf) {
     }
   }
   gb.pop(); gb.tint = null;
-  // niveau-markering voor gebouwen
-  if (lv > 1 && (T.cat === 'Gebouwen' || s.t === 'toren')) { gb.push(cx, 0, cz, 0, 1); gb.cyl(T.w * TILE / 2 - .4, (s.t === 'toren' ? 3.4 : ST[s.t].ht), -T.h * TILE / 2 + .4, .06, 1.6, WOOD2, 4); gb.box(T.w * TILE / 2 - .1, (s.t === 'toren' ? 5.2 : ST[s.t].ht + 1.4), -T.h * TILE / 2 + .4, .55, .35, .04, lv === 2 ? 0xc8c8d0 : 0xe8b830, 0, true); gb.pop(); }
+  // niveau-markering voor gebouwen: een vlaggenstok die tot op de grond staat (met steenvoetje), de vlag bovenaan. Torens tonen hun niveau al met de torendaken en de grote vlag.
+  if (lv > 1 && T.cat === 'Gebouwen') {
+    const px = T.w * TILE / 2 - .4, pz = -T.h * TILE / 2 + .4, top = ST[s.t].ht + 1.7;
+    gb.push(cx, 0, cz, 0, 1);
+    gb.cyl(px, 0, pz, .3, .24, 0x8c8a84, 7, .22, .1);
+    gb.cyl(px, 0, pz, .07, top, 0xc9a56a, 5);
+    gb.box(T.w * TILE / 2 - .1, top - .3, pz, .55, .35, .04, lv === 2 ? 0xc8c8d0 : 0xe8b830, 0, true);
+    gb.pop();
+  }
 }
 
 /* ---------- poortdeuren (aparte, bewegende onderdelen) ---------- */
@@ -2272,6 +2343,8 @@ function foeGeo(t) {
   const gb = new GB(t.length * 31 + 5);
   switch (t) {
     case 'voet': humanoid(gb, { body: EN_COL.red, helm: EN_COL.steel }); gb.box(.62, 1.0, .1, .08, .9, .08, EN_COL.steel, 0, true); gb.cyl(-.5, .85, .15, .28, .08, 0x5a4a3a, 8); break;
+    case 'bandiet': humanoid(gb, { body: 0x5a4a34, hood: 0x2e2a22, arm: 0x4a3c2a, legs: 0x3a3226 }); gb.box(0, 1.62, .17, .3, .16, .04, 0x7a2a22, 0, true); gb.box(.62, 1.0, .1, .06, .8, .06, EN_COL.steel, 0, true); gb.box(-.45, 1.1, .12, .3, .3, .06, 0x6a4a28, 0, true); break;
+    case 'mimic': gb.box(0, .42, 0, 1.2, .8, .85, 0x7a5028, .05, true); gb.box(0, .86, -.1, 1.28, .26, .95, 0x8a5a2e, .05, true); gb.box(0, .45, .43, 1.22, .12, .06, 0xc9a02a, 0, true); for (let i = -2; i <= 2; i++) { gb.tri([i * .22 - .09, .82, .44], [i * .22 + .09, .82, .44], [i * .22, .62, .44], [0, 0, 1], [.95, .95, .88]); } gb.box(-.35, .96, .42, .16, .16, .06, 0xff3020, 0, true); gb.box(.35, .96, .42, .16, .16, .06, 0xff3020, 0, true); gb.box(-.46, .1, .3, .16, .24, .16, 0x5a3a20, 0, true); gb.box(.46, .1, .3, .16, .24, .16, 0x5a3a20, 0, true); gb.box(-.46, .1, -.3, .16, .24, .16, 0x5a3a20, 0, true); gb.box(.46, .1, -.3, .16, .24, .16, 0x5a3a20, 0, true); break;
     case 'speer': humanoid(gb, { body: 0x7a3a2a, helm: 0x6a6a6a }); gb.cyl(.62, 0, .1, .04, 2.6, WOOD, 4); gb.tri([.55, 2.6, .1], [.7, 2.6, .1], [.62, 2.95, .1], [0, 0, 1], [.8, .8, .85]); gb.box(-.5, 1.0, .12, .4, .5, .06, 0x5a2a2a, 0, true); break;
     case 'boog': humanoid(gb, { body: 0x4e5a30, hood: 0x3a4424, arm: 0x4e5a30 }); gb.box(-.6, 1.2, .15, .06, 1.1, .06, WOOD, 0, true); gb.box(-.6, 1.2, .3, .02, 1.0, .02, 0xdddddd, 0, true); gb.box(.1, 1.2, -.22, .2, .6, .14, 0x5a3a20, 0, true); break;
     case 'zwaar': humanoid(gb, { body: 0x6c7078, legs: 0x55585e, helm: 0x7a7e86, arm: 0x7a7e86, s: 1.18 }); gb.box(0, 2.1, 0, .06, .35, .5, 0xaa2222, 0, true); gb.box(.8, 1.15, .1, .12, 1.5, .12, EN_COL.steel, 0, true); gb.box(.8, 1.9, .1, .5, .1, .1, 0x777777, 0, true); gb.box(-.62, 1.15, .1, .1, .9, .6, 0x7a7e86, 0, true); break;
@@ -2567,6 +2640,266 @@ function windmillBlades(gb) {   // wieken in lokale ruimte: draaien om de z-as
   gb.box(.7, 2.6, 0, 1.1, 3.0, .07, 0xe8e0c8, .06); gb.box(-.7, -2.6, 0, 1.1, 3.0, .07, 0xe8e0c8, .06); gb.box(2.6, -.7, 0, 3.0, 1.1, .07, 0xe8e0c8, .06); gb.box(-2.6, .7, 0, 3.0, 1.1, .07, 0xe8e0c8, .06);
 }
 
+/* ===== verkennen: verborgen plekken, kisten, NPC's en quests (host-logica en gedeelde gegevens) =====
+   Regels om de verdediging te beschermen: alles hier staat buiten het bebouwbare vierkant, is niet massief (geen botsing met vijanden,
+   pijlen of bouwwerken), verandert het wegenraster niet en kampbandieten bestaan alleen tijdens de bouwfase. */
+const MS = MAP * TILE;
+const cw = (c, u, v) => [(c & 1) ? MS - u : u, (c & 2) ? MS - v : v];   // hoekcoördinaten (afstand tot de hoek) naar wereldpunt
+const CORNER_N = ['noordwesten', 'noordoosten', 'zuidwesten', 'zuidoosten'];
+const sqOut = (x, z) => !(x > 24 && x < MS - 24 && z > 24 && z < MS - 24);   // buiten het bebouwbare vierkant (tegels 8 tot 55)
+
+/* ~40 vaste plekken: herkenningspunten, kleine bijzondere plekjes, schuilplaatsen */
+const SPOTS = (() => {
+  const R = seeded(4242), L = [];
+  const named = [
+    [['Vijver', 13.2, 13.2, 'lm'], ['Omgevallen boom', 36, 9, 'poi'], ['Kikkerpoel', 9, 38, 'poi'], ['Uitkijkheuvel', -24, -24, 'pk'], ['Kampvuur', -14, 10, 'pk']],
+    [['Ruïne', 13.2, 13.2, 'lm'], ['Grafheuvel', 36, 9, 'poi'], ['Oude kapel', 9, 38, 'poi'], ['Uitkijkheuvel', -24, -24, 'pk'], ['Kampvuur', -14, 10, 'pk']],
+    [['Steencirkel', 13.2, 13.2, 'lm'], ['Vuurvliegjesweide', 36, 9, 'poi'], ['Bloemenweide', 9, 38, 'poi'], ['Uitkijkheuvel', -24, -24, 'pk'], ['Kampvuur', -14, 10, 'pk']],
+    [['Windmolen', 13.2, 13.2, 'lm'], ['Vogelverschrikker', 36, 9, 'poi'], ['Bijenkorf', 9, 38, 'poi'], ['Uitkijkheuvel', -24, -24, 'pk'], ['Kampvuur', -14, 10, 'pk']]
+  ];
+  for (let c = 0; c < 4; c++) {
+    const mine = [];
+    const add = (n, u, v, k) => { const p = cw(c, u, v); const o = { i: L.length, c, n, k, u, v, x: p[0], z: p[1] }; const sx = (c & 1) ? -1 : 1, sz = (c & 2) ? -1 : 1; o.cx = p[0] + (k === 'lm' ? 8.5 * sx : k === 'poi' ? 2.6 * sx : 0); o.cz = p[1] + (k === 'poi' ? 2.6 * sz : 0); o.out = !(p[0] >= 0 && p[0] <= MS && p[1] >= 0 && p[1] <= MS); L.push(o); mine.push(o); return o; };
+    named[c].forEach(a => add(a[0], a[1], a[2], a[3]));
+    const far = (u, v) => mine.every(o => Math.hypot(o.u - u, o.v - v) >= 9);
+    for (let n = 0, tries = 0; n < 3 && tries < 400; tries++) {   // drie schuilplaatsen binnen de kaart (buiten het vierkant, niet in de vijandbanen)
+      const u = 4 + R() * 58, v = 4 + R() * 58, p = cw(c, u, v);
+      if (Math.hypot(u, v) > 66 || Math.min(u, v) >= 19 || !(Math.min(u, v) >= 8 || Math.max(u, v) <= 26) || !far(u, v) || (c === 3 && u < 21 && v > 42)) continue;
+      add('Schuilplaats', u, v, 'hide'); n++;
+    }
+    for (let n = 0, tries = 0; n < 2 && tries < 400; tries++) {   // twee in het buitenland
+      const west = R() < .5, u = west ? -(6 + R() * 28) : 2 + R() * 18, v = west ? -2 + R() * 22 : -(6 + R() * 28), p = cw(c, u, v);
+      if (!outerOk(p[0], p[1]) || !far(u, v)) continue;
+      add('Schuilplaats', u, v, 'hide'); n++;
+    }
+  }
+  return L;
+})();
+const SPOT_N = SPOTS.length;
+const discCount = () => (typeof PROF !== 'undefined' && PROF && PROF.disc) ? PROF.disc.split('1').length - 1 : 0;
+
+/* NPC's en quests */
+const NPC_DEF = {
+  visser: { id: 1, n: 'Visser Wannes', c: 0, u: 21, v: 8 },
+  archeoloog: { id: 2, n: 'Archeologe Lieve', c: 1, u: 21, v: 8 },
+  druide: { id: 3, n: 'Druïde Eldrik', c: 2, u: 20, v: 13 },
+  molenaar: { id: 4, n: 'Molenaar Gust', c: 3, u: 21, v: 8 },
+  boer: { id: 5, n: 'Boer Dries', c: 0, u: 0, v: 0 }
+};
+const NPC_BY_ID = {}; Object.keys(NPC_DEF).forEach(k => { NPC_BY_ID[NPC_DEF[k].id] = k; });
+const QUEST_T = { visser: 'Netstukken', archeoloog: 'Steenfragmenten', molenaar: 'Graanzakken', druide: 'Zegen van de stenen', boer: 'Verdwaalde boer' };
+const CIRCLE = cw(2, 13.2, 13.2), CIRCLE_R = 6.5;
+const CAMP_SITES = [[34, 12], [12, 34]];                                    // kampplaatsen per hoek (u, v)
+const grpUnit = w => 60 + 18 * w, WI = w => 20 + 22 * w, XI = w => 60 + 45 * w;   // wavebonus voor de groepskas, goud en xp van een gemiddelde wave
+const XR = { h: .12, g: .12, x: .12, wc: .25, mim: .3, qg: 1, qp: .5, boer: .8, camp: .8, bless: .1 };   // afstelling van de beloningen (kisten en quests samen zijn ongeveer 10 tot 20% extra)
+
+function newEx() { return { v: 1, n: 1, ch: [], it: [], np: [], q: { visser: { s: 0, n: 0 }, archeoloog: { s: 0, n: 0 }, molenaar: { s: 0, n: 0 }, druide: { s: 0, n: 0 }, boer: { s: 0, n: 0, t: 0 } }, camp: null, campN: 0, bless: 0, wcw: -1, boer: null }; }
+function xrng(tag) { return GM.daily && GM.daily.key ? seeded(adler('bw-x-' + GM.daily.key + tag)) : Math.random; }
+const xw = () => Math.max(1, G.wave);
+const say = (m, pid, err) => emit('xmsg', { m, pid: pid || 0, err: err ? 1 : 0 });
+function sayTo(p, name, text) { if (p.id === G.me) { if (typeof uiBubble === 'function') uiBubble(name, text); } else { const l = GM.links.get(p.id); if (l) l.send({ t: 'xs', n: name, m: text }); } }
+const heartPos = () => G.heart ? [(G.heart.x + 1) * TILE, (G.heart.z + 1) * TILE] : [MS / 2, MS / 2];
+
+/* ---------- begin van het spel en van elke bouwfase ---------- */
+function exploreReset() {
+  G.ex = newEx(); const X = G.ex;
+  Object.keys(NPC_DEF).forEach(k => { if (k === 'boer') return; const d = NPC_DEF[k], p = cw(d.c, d.u, d.v); X.np.push({ id: d.id, k, x: p[0], z: p[1], hx: p[0], hz: p[1] }); });
+  recalcBonus();
+}
+function pickSpots(rng, n, pred) {
+  const pool = SPOTS.filter(s => (!pred || pred(s)) && !G.ex.ch.some(c => c.sp === s.i)), out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  return out;
+}
+function exploreBuild() {
+  const X = G.ex; if (!X || G.role === 'client') return;
+  const w = xw(), rng = xrng('b' + G.wave);
+  X.ch = [];
+  if (X.q.druide.s === 3 && w % 3 === 0) { X.q.druide.s = 0; X.q.druide.n = 0; }
+  const ng = 3 + (w >= 4 ? 1 : 0) + (w >= 9 ? 1 : 0);
+  const gs = pickSpots(rng, ng);
+  gs.forEach((s, i) => X.ch.push({ id: X.n++, k: 'h', x: s.cx, z: s.cz, o: 0, sp: s.i }));
+  if (w >= 3 && rng() < .35) { const c = X.ch.find(c => !SPOTS[c.sp].out); if (c) c.k = 'm'; }
+  G.players.forEach(p => {
+    if (p.left) return;
+    pickSpots(rng, 2).forEach((s, i) => X.ch.push({ id: X.n++, k: i ? 'x' : 'g', x: s.cx, z: s.cz, o: p.id, sp: s.i }));
+  });
+  X.ch.forEach(c => { c.y = outerH(c.x, c.z); });
+  // verdwaalde boer (vanaf wave 3) en bandietenkamp (vanaf wave 3, hoogstens twee keer)
+  if (w >= 3 && X.q.boer.s === 0 && !X.np.some(n => n.k === 'boer') && X.q.boer.t < 3 && rng() < .7) {
+    const s = pickSpots(rng, 1, s => s.out && s.k === 'hide')[0] || SPOTS.find(s => s.out);
+    X.np.push({ id: NPC_DEF.boer.id, k: 'boer', x: s.x, z: s.z, hx: s.x, hz: s.z }); say('Er zwerft een verdwaalde boer rond in het ' + CORNER_N[s.c] + '. Zoek hem.');
+  }
+  if (w >= 3 && !X.camp && X.campN < 2 && rng() < .45) spawnCamp(rng);
+  X.v++;
+}
+function spawnCamp(rng) {
+  const X = G.ex, w = xw(), c = Math.floor(rng() * 4), st = CAMP_SITES[Math.floor(rng() * 2)], pt = cw(c, st[0], st[1]), n = 3 + (w >= 8 ? 1 : 0) + (w >= 14 ? 1 : 0), ids = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283, x = pt[0] + Math.sin(a) * 2.6, z = pt[1] + Math.cos(a) * 2.6, e = mkEnemy('bandiet', x, z, { el: false });
+    e.camp = 1; e.hx = x; e.hz = z; e.yaw = a + 3.14; ids.push(e.id);
+  }
+  X.camp = { c, x: pt[0], z: pt[1], ids, n, done: 0 }; X.campN++;
+  say('Een bandietenkamp is opgeslagen in het ' + CORNER_N[c] + '! Ruim het op voor de wave begint.');
+}
+function exploreWaveStart() {
+  const X = G.ex; if (!X || G.role === 'client') return;
+  X.ch = []; removeCampEnemies(); X.camp = null; recalcBonus();
+  X.np.forEach(n => { if (n.k === 'boer' && n.f) { n.f = 0; n.x = n.hx; n.z = n.hz; X.q.boer.s = 0; X.q.boer.t++; } });
+  X.np = X.np.filter(n => n.k !== 'boer' || X.q.boer.t < 3);
+  X.v++;
+}
+function removeCampEnemies() { const dead = []; G.enemies.forEach(e => { if (e.camp) dead.push(e.id); }); dead.forEach(id => G.enemies.delete(id)); }
+function exploreWaveEnd() {   // zegen is maar één wave geldig
+  const X = G.ex; if (!X || G.role === 'client') return; X.ch = X.ch.filter(c => c.k !== 'w');
+  if (X.bless && X.bless <= G.wave) { X.bless = 0; recalcBonus(); say('De zegen van de stenen is uitgewerkt.'); }
+}
+
+/* ---------- beloningen ---------- */
+function givePers(p, gold, xp) { if (!p || p.left) return; if (gold) p.sal += gold; if (xp) p.xpRun += xp; }
+function openChest(p, c) {
+  const w = xw(), X = G.ex; X.cOpened = (X.cOpened || 0) + 1;
+  const bonus = grpUnit(w);
+  if (c.k === 'h') { const g = Math.round(bonus * XR.h); G.gold += g; say(p.name + ' vond een kist: +' + g + ' goud in de groepskas.'); }
+  else if (c.k === 'g') { const g = Math.round(WI(w) * XR.g); givePers(p, g, 0); say('Gouden kist: +' + g + ' persoonlijk goud.', p.id); }
+  else if (c.k === 'x') { const x = Math.round(XI(w) * XR.x); givePers(p, 0, x); say('Kist met ervaring: +' + x + ' xp.', p.id); }
+  else if (c.k === 'w') { const g = Math.round(bonus * XR.wc); G.gold += g; givePers(p, Math.round(WI(w) * .2), Math.round(XI(w) * .2)); say(p.name + ' haalde de wave-kist: +' + g + ' goud in de groepskas en een extra beloning.'); }
+  else if (c.k === 'm') {
+    const e = mkEnemy('mimic', c.x, c.z, { el: false }); e.camp = 1; e.mim = 1; e.hx = c.x; e.hz = c.z; e.hp = e.mhp = e.mhp * 1.3; say('Een mimic! Die kist had tanden.', 0, true);
+  }
+  emit('chest', { x: c.x, z: c.z, k: c.k, id: p.id });
+  p.chests = (p.chests | 0) + 1;
+}
+function exploreKillCamp(e, p) {   // een kampbandiet of mimic gedood
+  const X = G.ex, w = xw(); if (!X) return;
+  if (e.mim) { const g = Math.round(grpUnit(w) * XR.mim); G.gold += g; givePers(p, Math.round(WI(w) * .2), Math.round(XI(w) * .15)); say('Mimic verslagen: +' + g + ' goud in de groepskas.'); return; }
+  if (!X.camp || !X.camp.ids.includes(e.id)) return;
+  X.camp.ids = X.camp.ids.filter(i => i !== e.id);
+  if (!X.camp.ids.length) {
+    const g = Math.round(grpUnit(w) * XR.camp); G.gold += g; G.players.forEach(q => givePers(q, Math.round(WI(w) * .25), Math.round(XI(w) * .1)));
+    X.cDone = (X.cDone | 0) + 1; X.camp.done = 1; say('Bandietenkamp opgeruimd! +' + g + ' goud in de groepskas en een deel buit voor iedereen.'); emit('xdone', { k: 'camp' });
+    X.ch.push({ id: X.n++, k: 'h', x: X.camp.x + 1.5, z: X.camp.z, o: 0, sp: -1, y: 0 }); X.v++;
+  }
+}
+
+/* ---------- quests ---------- */
+function startItems(key) {
+  const X = G.ex, rng = xrng('q' + key), q = X.q[key];
+  const reg = key === 'visser' ? s => s.c === 0 && s.k !== 'lm' : key === 'archeoloog' ? s => s.c === 2 && s.k !== 'lm' : s => s.k !== 'lm';
+  const need = key === 'molenaar' ? 4 : 3, kind = key === 'visser' ? 'net' : key === 'archeoloog' ? 'steen' : 'graan';
+  const used = X.it.map(t => t.sp);
+  const pool = SPOTS.filter(s => reg(s) && !used.includes(s.i)), out = [];
+  while (out.length < need && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  out.forEach(s => {
+    let x = s.x, z = s.z;
+    for (let t = 0; t < 10; t++) { const px = s.x + (rng() - .5) * 3, pz = s.z + (rng() - .5) * 3; if (standOk(px, pz, Math.max(0, surfH(px, pz)))) { x = px; z = pz; break; } }
+    X.it.push({ id: X.n++, k: kind, x, z, sp: s.i, q: key, y: outerH(x, z) });
+  });
+  q.need = need;
+}
+function pickItem(p, t) {
+  const X = G.ex, q = X.q[t.q]; if (!q || q.s !== 1) return;
+  q.n++; const nm = { net: 'netstuk', steen: 'steenfragment', graan: 'graanzak' }[t.k];
+  if (q.n >= q.need) { q.s = 2; say(p.name + ' vond het laatste ' + nm + '! Breng ze terug naar ' + NPC_DEF[t.q].n + '.'); }
+  else say(p.name + ' vond een ' + nm + ' (' + q.n + '/' + q.need + ').');
+  emit('xpick', { x: t.x, z: t.z });
+}
+function finishQuest(key, p) {
+  const X = G.ex, w = xw(), q = X.q[key]; q.s = 3; X.qDone = (X.qDone | 0) + 1;
+  const bonus = grpUnit(w);
+  if (key === 'visser') { const g = Math.round(WI(w) * XR.qp); G.players.forEach(o => givePers(o, g, 0)); say('Wannes beloont iedereen: +' + g + ' persoonlijk goud.'); }
+  else if (key === 'archeoloog') { const x = Math.round(XI(w) * XR.qp); G.players.forEach(o => givePers(o, 0, x)); say('Lieve deelt haar kennis: +' + x + ' xp voor iedereen.'); }
+  else if (key === 'molenaar') { const g = Math.round(bonus * XR.qg); G.gold += g; say('Gust brengt brood en meel: +' + g + ' goud in de groepskas.'); }
+  else if (key === 'boer') { const g = Math.round(bonus * XR.boer), x = Math.round(XI(w) * .3); G.gold += g; G.players.forEach(o => givePers(o, 0, x)); say('Dries is veilig aangekomen: +' + g + ' goud in de groepskas, +' + x + ' xp voor iedereen.'); X.np = X.np.filter(n => n.k !== 'boer'); }
+  else if (key === 'druide') { X.bless = G.wave + 1; recalcBonus(); say('De stenen zegenen jullie: +10% schade en +10% goud tijdens de volgende wave.'); }
+  emit('xdone', { k: key }); X.v++;
+}
+function exploreAct(p, m) {
+  const X = G.ex; if (!X || p.left || p.down) return;
+  if (m.a !== 'talk') return;
+  const n = X.np.find(o => o.id === (m.id | 0)); if (!n || dist(p.x, p.z, n.x, n.z) > 4.2) return;
+  const d = NPC_DEF[n.k], q = X.q[n.k], need = q.need || 3;
+  const S = t => sayTo(p, d.n, t);
+  if (n.k === 'visser') {
+    if (q.s === 0) { q.s = 1; startItems('visser'); S('Ha, wachter! Mijn visnet is aan flarden gescheurd en de stukken liggen rond de vijver verspreid. Zoek er drie voor me, dan krijg je een deel van mijn vangst.'); }
+    else if (q.s === 1) S('Nog ' + (need - q.n) + ' netstuk' + (need - q.n === 1 ? '' : 'ken') + ' te vinden, ergens rond de vijver en de oever.');
+    else if (q.s === 2) { finishQuest('visser', p); S('Prachtig, mijn net is weer heel! Hier, voor de moeite.'); }
+    else S('De vissen bijten weer. Bedankt, wachter!');
+  } else if (n.k === 'archeoloog') {
+    if (q.s === 0) { q.s = 1; startItems('archeoloog'); S('Deze ruïne was ooit een kapel. Drie stenen fragmenten uit de steencirkel in de overkant van de kaart horen erbij. Wil je ze voor me halen?'); }
+    else if (q.s === 1) S('Je hebt er ' + q.n + ' van ' + need + '. De fragmenten liggen rond de steencirkel, in het ' + CORNER_N[2] + '.');
+    else if (q.s === 2) { finishQuest('archeoloog', p); S('Het klopt precies! Hier, mijn aantekeningen zijn ook jouw ervaring.'); }
+    else S('Dankzij jou kan ik de kapel nu tekenen.');
+  } else if (n.k === 'molenaar') {
+    if (q.s === 0) { q.s = 1; startItems('molenaar'); S('Dieven namen vier van mijn graanzakken! Ze liggen ergens verstopt in de bosjes langs de rand. Vind ze en je krijgt een deel van de oogst.'); }
+    else if (q.s === 1) S('Nog ' + (need - q.n) + ' zak' + (need - q.n === 1 ? '' : 'ken') + ' graan. Kijk langs de randen van de kaart.');
+    else if (q.s === 2) { finishQuest('molenaar', p); S('Alle zakken terug! Het kasteel krijgt vers brood.'); }
+    else S('De molen draait weer. Bedankt!');
+  } else if (n.k === 'druide') {
+    if (q.s === 0) { q.s = 1; S('De stenen fluisteren als er gevaar dreigt. Blijf twintig seconden in de cirkel staan terwijl er een wave bezig is, dan zegen ik jullie voor de volgende wave.'); }
+    else if (q.s === 1) S('Nog ' + Math.max(1, Math.ceil(20 - q.n)) + ' seconden in de cirkel, en dat terwijl er een wave bezig is. Het is gevaarlijk, maar de stenen zijn eerlijk.');
+    else S('De stenen zijn tevreden.');
+  } else if (n.k === 'boer') {
+    if (G.phase !== 'build') { S('Niet nu! Straks, als het weer rustig is...'); return; }
+    if (q.s === 0) { q.s = 1; n.f = p.id; S('Ik ben verdwaald! Breng me naar het kasteel voor de volgende wave begint, dan beloon ik je goed.'); }
+    else if (q.s === 1) { n.f = p.id; S('Ik volg je. Ga maar, naar het kasteelhart!'); }
+  }
+  X.v++;
+}
+
+/* ---------- elke tik (alleen host) ---------- */
+function exploreTick(dt) {
+  const X = G.ex; if (!X || G.role === 'client' || G.phase === 'lobby' || G.phase === 'over') return;
+  const build = G.phase === 'build', wave = G.phase === 'wave', w = xw();
+  G.players.forEach(p => {
+    if (p.left || p.down) return;
+    for (let i = X.ch.length - 1; i >= 0; i--) { const c = X.ch[i]; if (c.o && c.o !== p.id) continue; if (dist(p.x, p.z, c.x, c.z) < 1.9 && Math.abs(p.y - (c.y || 0)) < 3) { X.ch.splice(i, 1); openChest(p, c); X.v++; } }
+    for (let i = X.it.length - 1; i >= 0; i--) { const t = X.it[i]; if (dist(p.x, p.z, t.x, t.z) < 1.7) { X.it.splice(i, 1); pickItem(p, t); X.v++; } }
+  });
+  if (wave) {   // wave-kist
+    const sp = G.spawn;
+    if (sp && X.wcw !== G.wave && G.wave >= 2 && sp.i >= sp.total * .25) {
+      X.wcw = G.wave; const rng = xrng('w' + G.wave);
+      if (rng() < .65) { const s = pickSpots(rng, 1, s => !s.out)[0]; if (s) { X.ch.push({ id: X.n++, k: 'w', x: s.cx, z: s.cz, o: 0, sp: s.i, y: 0, end: G.t + 60 }); say('Een wave-kist is verschenen in het ' + CORNER_N[s.c] + '! Hij staat er 60 seconden.'); X.v++; } }
+    }
+    const k = X.ch.findIndex(c => c.end && G.t > c.end); if (k >= 0) { X.ch.splice(k, 1); X.v++; }
+    const q = X.q.druide;   // de druïde: twintig seconden in de cirkel terwijl er een wave bezig is
+    if (q.s === 1) { let in_ = false; G.players.forEach(p => { if (!p.left && !p.down && dist(p.x, p.z, CIRCLE[0], CIRCLE[1]) < CIRCLE_R) in_ = true; }); if (in_) { const a = Math.floor(q.n); q.n += dt; if (Math.floor(q.n) !== a) X.v++; if (q.n >= 20) finishQuest('druide'); } }
+  }
+  const boer = X.np.find(n => n.k === 'boer');
+  if (boer && boer.f) {   // volgt de speler; komt hij bij het hart, dan is de quest klaar
+    const p = G.players.get(boer.f);
+    if (!p || p.left) boer.f = 0;
+    else if (build) {
+      const dx = p.x - boer.x, dz = p.z - boer.z, l = Math.hypot(dx, dz);
+      if (l > 3.2) { const st = Math.min(l - 3, 5.6 * dt); boer.x += dx / l * st; boer.z += dz / l * st; }
+      const hp = heartPos(); if (dist(boer.x, boer.z, hp[0], hp[1]) < 13) { boer.f = 0; finishQuest('boer', p); }
+    }
+  }
+  if (build) {   // kampbandieten en mimics: staan stil tot een speler in de buurt komt, laten los als je wegloopt
+    G.enemies.forEach(e => {
+      if (!e.camp || e.dead) return; let tgt = null, bd = 1e9; const leash = e.mim ? 11 : 13;
+      G.players.forEach(p => { if (p.left || p.down) return; const dh = dist(p.x, p.z, e.hx, e.hz); if (dh < leash) { const d = dist(p.x, p.z, e.x, e.z); if (d < bd) { bd = d; tgt = p; } } });
+      const T = EN[e.t]; let tx = e.hx, tz = e.hz; if (tgt) { tx = tgt.x; tz = tgt.z; }
+      const dx = tx - e.x, dz = tz - e.z, l = Math.hypot(dx, dz);
+      if (tgt && l < T.reach) { if (G.t - e.atk > T.rate) { e.atk = G.t; hurtP(tgt, T.dmg * e.dm, e, 1); } e.yaw = Math.atan2(dx, dz); }
+      else if (l > .6) { const st = Math.min(l, T.spd * dt), nx = e.x + dx / l * st, nz = e.z + dz / l * st; if (standOk(nx, nz, 0)) { e.x = nx; e.z = nz; } e.yaw = Math.atan2(dx, dz); }
+    });
+  }
+}
+
+/* ---------- netwerk ---------- */
+function exploreFull() {
+  const X = G.ex;
+  return { t: 'x', v: X.v, ch: X.ch.map(c => [c.id, c.k === 'm' ? 'h' : c.k, r1(c.x), r1(c.z), c.o, c.sp, r1(c.y || 0)]), it: X.it.map(t => [t.id, t.k, r1(t.x), r1(t.z), t.q, r1(t.y || 0)]), np: X.np.map(n => [n.id, n.k, r1(n.x), r1(n.z), n.f ? 1 : 0]), q: X.q, camp: X.camp ? [X.camp.c, r1(X.camp.x), r1(X.camp.z), X.camp.ids.length] : 0, bl: X.bless, co: X.cOpened | 0, cd: X.cDone | 0, qd: X.qDone | 0 };
+}
+function exploreApply(m) {
+  const X = G.ex || (G.ex = newEx());
+  X.v = m.v; X.ch = m.ch.map(a => ({ id: a[0], k: a[1], x: a[2], z: a[3], o: a[4], sp: a[5], y: a[6] })); X.it = m.it.map(a => ({ id: a[0], k: a[1], x: a[2], z: a[3], q: a[4], y: a[5] }));
+  X.np = m.np.map(a => ({ id: a[0], k: a[1], x: a[2], z: a[3], f: a[4] })); X.q = m.q; X.camp = m.camp ? { c: m.camp[0], x: m.camp[1], z: m.camp[2], n: m.camp[3] } : null; X.bless = m.bl; X.cOpened = m.co; X.cDone = m.cd; X.qDone = m.qd;
+}
+function exploreBoerSnap() { const X = G.ex, b = X && X.np.find(n => n.k === 'boer'); return b ? [r1(b.x), r1(b.z)] : 0; }
+
 /* ===== 3D-weergave ===== */
 const VW = {
   ren: null, scene: null, cam: null, hemi: null, sun: null, castle: null, gates: null, ents: new Map(), pls: new Map(), prs: new Map(), gold: null, ghost: null, grid: null, sel: null, rangeRing: null,
@@ -2680,8 +3013,10 @@ function buildTerrain() {
     const x = ps.getX(i), z = ps.getZ(i), tx = x / TILE, tz = z / TILE, n1 = vnoise(x * .045, z * .045), n2 = vnoise(x * .13 + 40, z * .13 + 9), n3 = vnoise(x * .02 + 7, z * .02 + 3);
     const inb = Math.max(0, Math.min(1, Math.min(tx - B0 + 1.5, B1 - tx + 1.5, tz - B0 + 1.5, B1 - tz + 1.5) / 3)), edge = Math.min(1, Math.min(x + W / 2 - CX0, CX0 + W / 2 - x, z + W / 2 - CX0, CX0 + W / 2 - z) / 18);
     tmp.copy(base).lerp(light, inb * .8 + (n1 - .5) * .5).lerp(n2 > .62 ? dry : dark, Math.abs(n2 - .5) * .9 * (1 - inb * .6)).lerp(base, Math.max(0, 1 - edge)).multiplyScalar(.9 + n3 * .22);
-    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b; uv.setXY(i, x / 12, z / 12);
+    { const bw = biomeW(x, z); if (bw > 0) { const bt = BIO[cornerOf(x, z)].tint, k = bw * .62; tmp.r += (bt[0] - tmp.r) * k; tmp.g += (bt[1] - tmp.g) * k; tmp.b += (bt[2] - tmp.b) * k; } }
+    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b; uv.setXY(i, x / 12, z / 12); ps.setY(i, outerH(x, z));
   }
+  ps.needsUpdate = true; g.computeVertexNormals();
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const ground = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: T.grass })); ground.receiveShadow = true; VW.ground = ground; VW.scene.add(ground);
   // kasseien rond het hart
@@ -2690,18 +3025,20 @@ function buildTerrain() {
   const dirt = new THREE.Mesh(dg, new THREE.MeshLambertMaterial({ color: 0xb09a74, map: T.cobble })); dirt.receiveShadow = true; VW.plaza = dirt; VW.scene.add(dirt);
   // bomen, struiken en rotsen
   const tg = new GB(91), r2 = seeded(11);
-  const pine = (x, z, s) => { tg.cyl(x, 0, z, .3 * s, 1.8 * s, 0x5a3d22, 5, .2 * s, .2); const c = r2() < .5 ? 0x2b6a3a : 0x32763f; tg.cyl(x, 1.1 * s, z, 1.9 * s, 2.3 * s, c, 7, .35 * s, .35); tg.cyl(x, 2.7 * s, z, 1.5 * s, 2.1 * s, c, 7, .3 * s, .3); tg.cyl(x, 4.1 * s, z, 1.0 * s, 2.0 * s, 0x3b8a47, 7, 0, .25); };
-  const leaf = (x, z, s) => { tg.cyl(x, 0, z, .36 * s, 2.3 * s, 0x6a4a2c, 5, .26 * s, .2); const c = r2() < .5 ? 0x4c8c3c : 0x5a9a44; tg.cyl(x, 1.6 * s, z, 2.1 * s, 2.0 * s, c, 8, 1.7 * s, .3); tg.cyl(x, 3.5 * s, z, 1.7 * s, 1.4 * s, mulHexI(c, 1.1), 8, .6 * s, .1); };
-  const bush = (x, z, s) => tg.cyl(x, 0, z, 1.1 * s, .9 * s, r2() < .5 ? 0x3f7a35 : 0x4a8a3c, 6, .55 * s, .25);
-  const rock = (x, z, s) => { tg.cyl(x, 0, z, 1.3 * s, .9 * s, r2() < .5 ? 0x8c8c86 : 0x7d7d78, 5, .6 * s, .2); if (r2() < .5) tg.cyl(x + 1.2 * s, 0, z + .5 * s, .7 * s, .55 * s, 0x8c8c86, 5, .4 * s, .2); };
+  const pine0 = (x, z, s) => { tg.cyl(x, 0, z, .3 * s, 1.8 * s, 0x5a3d22, 5, .2 * s, .2); const c = r2() < .5 ? 0x2b6a3a : 0x32763f; tg.cyl(x, 1.1 * s, z, 1.9 * s, 2.3 * s, c, 7, .35 * s, .35); tg.cyl(x, 2.7 * s, z, 1.5 * s, 2.1 * s, c, 7, .3 * s, .3); tg.cyl(x, 4.1 * s, z, 1.0 * s, 2.0 * s, 0x3b8a47, 7, 0, .25); };
+  const leaf0 = (x, z, s) => { tg.cyl(x, 0, z, .36 * s, 2.3 * s, 0x6a4a2c, 5, .26 * s, .2); const c = r2() < .5 ? 0x4c8c3c : 0x5a9a44; tg.cyl(x, 1.6 * s, z, 2.1 * s, 2.0 * s, c, 8, 1.7 * s, .3); tg.cyl(x, 3.5 * s, z, 1.7 * s, 1.4 * s, mulHexI(c, 1.1), 8, .6 * s, .1); };
+  const bush0 = (x, z, s) => tg.cyl(x, 0, z, 1.1 * s, .9 * s, r2() < .5 ? 0x3f7a35 : 0x4a8a3c, 6, .55 * s, .25);
+  const rock0 = (x, z, s) => { tg.cyl(x, 0, z, 1.3 * s, .9 * s, r2() < .5 ? 0x8c8c86 : 0x7d7d78, 5, .6 * s, .2); if (r2() < .5) tg.cyl(x + 1.2 * s, 0, z + .5 * s, .7 * s, .55 * s, 0x8c8c86, 5, .4 * s, .2); };
+  const onH = f => (x, z, s) => { const y0 = outerH(x, z); if (y0 > .02) { tg.push(0, y0, 0, 0, 1); f(x, z, s); tg.pop(); } else f(x, z, s); };
+  const pine = onH(pine0), leaf = onH(leaf0), bush = onH(bush0), rock = onH(rock0);
   for (let n = 0; n < 640; n++) {
     const x = r2() * (sz + 260) - 130, z = r2() * (sz + 260) - 130, tx = x / TILE, tz = z / TILE;
     if (tx > B0 - 3 && tx < B1 + 3 && tz > B0 - 3 && tz < B1 + 3) continue; if (tx > 2 && tx < MAP - 2 && tz > 2 && tz < MAP - 2 && r2() < .55) continue;
-    const s = .8 + r2() * 1.1, k = r2(); if (nearLM(x, z, 15)) continue; if (k < .5) pine(x, z, s); else if (k < .75) leaf(x, z, s); else if (k < .9) bush(x, z, s * .9); else rock(x, z, s);
+    if (decoBlocked(x, z)) continue; const s = .8 + r2() * 1.1, k = r2(); if (nearLM(x, z, 15)) continue; if (k < .5) pine(x, z, s); else if (k < .75) leaf(x, z, s); else if (k < .9) bush(x, z, s * .9); else rock(x, z, s);
   }
   // bosjes en rotsen vlak buiten de bouwzone
-  for (let n = 0; n < 150; n++) { const a = r2() * 4, t = r2() * (B1 - B0 + 8) + B0 - 4, off = (r2() * 3 + 1.5); let tx, tz; if (a < 1) { tx = t; tz = B0 - off; } else if (a < 2) { tx = t; tz = B1 + off; } else if (a < 3) { tx = B0 - off; tz = t; } else { tx = B1 + off; tz = t; } const x = tx * TILE, z = tz * TILE, k = r2(); if (nearLM(x, z, 15)) continue; if (k < .5) bush(x, z, .7 + r2() * .6); else if (k < .8) rock(x, z, .5 + r2() * .6); else leaf(x, z, .7 + r2() * .5); }
-  VW.trees = gbMesh(tg, true, true); VW.scene.add(VW.trees); buildLandmarks();
+  for (let n = 0; n < 150; n++) { const a = r2() * 4, t = r2() * (B1 - B0 + 8) + B0 - 4, off = (r2() * 3 + 1.5); let tx, tz; if (a < 1) { tx = t; tz = B0 - off; } else if (a < 2) { tx = t; tz = B1 + off; } else if (a < 3) { tx = B0 - off; tz = t; } else { tx = B1 + off; tz = t; } const x = tx * TILE, z = tz * TILE, k = r2(); if (nearLM(x, z, 15) || decoBlocked(x, z)) continue; if (k < .5) bush(x, z, .7 + r2() * .6); else if (k < .8) rock(x, z, .5 + r2() * .6); else leaf(x, z, .7 + r2() * .5); }
+  VW.trees = gbMesh(tg, true, true); VW.scene.add(VW.trees); buildLandmarks(); buildDeco();
   // raster voor het bouwscherm
   const pts = []; for (let i = B0; i <= B1; i++) { pts.push(i * TILE, .05, B0 * TILE, i * TILE, .05, B1 * TILE, B0 * TILE, .05, i * TILE, B1 * TILE, .05, i * TILE); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -2969,7 +3306,7 @@ function placeCamera(dt) {
   cam.updateProjectionMatrix(); VW.shake = Math.max(0, VW.shake - dt * 3);
 }
 function renderFrame(dt) {
-  VW.t += dt; setMood(dt); updSky(dt); updLandmarks(dt); rebuildCastle(); updateGates(dt); updEntities(dt); updBlobs(); updProjectiles(dt); updFx(dt); placeCamera(dt);
+  VW.t += dt; setMood(dt); updSky(dt); updLandmarks(dt); rebuildCastle(); updateGates(dt); updEntities(dt); updDeco(dt); updBlobs(); updProjectiles(dt); updFx(dt); placeCamera(dt);
   VW.grid.visible = G.view === 'build';
   VW.ren.render(VW.scene, VW.cam);
 }
@@ -2980,6 +3317,275 @@ function groundAt(mx, my) {
   const p = RAY.ray.intersectPlane(PLANE, V3); return p ? { x: p.x, z: p.z } : null;
 }
 function worldToScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(VW.cam); return { x: (v.x + 1) / 2 * VW.size[0], y: (1 - v.y) / 2 * VW.size[1], vis: v.z < 1 && v.z > -1 }; }
+
+/* ===== omgeving: sfeer per hoek, wegen, bordjes, plekjes, dieren en de voorwerpen van het verkennen =====
+   Alles is decor of tijdelijk (kistjes, NPC's): niets hiervan botst met vijanden, pijlen of bouwwerken, en de eigen sfeer
+   begint pas buiten het bebouwbare vierkant (zie biomeW). */
+const DECO = { dyn: new Map(), fauna: [], t: 0, nextGlint: 0, ring: null, ready: false, txt: {}, flies: null, mist: [] };
+const BIO = [
+  { n: 'Moeras', tint: [.20, .33, .27] },
+  { n: 'Kerkhof', tint: [.40, .43, .38] },
+  { n: 'Heuvelweide', tint: [.40, .66, .26] },
+  { n: 'Graanvelden', tint: [.66, .60, .26] }
+];
+const RING = 22;                                            // ringweg: 22 m van de kaartrand, net buiten het bebouwbare vierkant
+const cornerOf = (x, z) => (x > MS / 2 ? 1 : 0) | (z > MS / 2 ? 2 : 0);
+const uvOf = (c, x, z) => [(c & 1) ? MS - x : x, (c & 2) ? MS - z : z];
+const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/* gewicht (0 tot 1) van de eigen sfeer van een hoek: 0 in het bebouwbare vierkant, groeit er vlak buiten naartoe */
+function biomeW(x, z) {
+  const c = cornerOf(x, z), uv = uvOf(c, x, z), m = Math.min(uv[0], uv[1]), mx = Math.max(uv[0], uv[1]);
+  return clamp((24 - m) / 8, 0, 1) * (1 - sst(64, 104, mx));
+}
+const roadSegs = (() => {   // ringweg en zijpaden (in wereldcoördinaten), voor onRoad en het tekenen
+  const L = [], a = RING, b = MS - RING;
+  L.push([[a, a], [b, a], [b, b], [a, b], [a, a]]);
+  for (let c = 0; c < 4; c++) {
+    const w = pts => pts.map(p => cw(c, p[0], p[1]));
+    L.push(w([[RING, 9], [11, 3], [1, 2], [-8, 5], [-14, 10]]));        // naar het kampvuur
+    L.push(w([[1, 2], [-4, -6], [-12, -14], [-21, -21], [-24, -24]]));   // naar de uitkijkheuvel
+  }
+  return L;
+})();
+function segDist(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
+function roadDist(x, z) { let d = 1e9; roadSegs.forEach(P => { for (let i = 0; i + 1 < P.length; i++) d = Math.min(d, segDist(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1])); }); return d; }
+/* velden (alleen zuidoosten): rechthoeken in (u,v) van de zuidoosthoek */
+const FIELDS = [[2, 44, 17, 14], [2, 62, 17, 14], [2, 80, 17, 12]];   // u0, v0, breedte, diepte
+const inField = (x, z, m) => { const uv = uvOf(3, x, z); return FIELDS.some(f => uv[0] > f[0] - m && uv[0] < f[0] + f[2] + m && uv[1] > f[1] - m && uv[1] < f[1] + f[3] + m); };
+const decoKeepPts = (() => {
+  const P = []; SPOTS.forEach(s => { P.push([s.x, s.z, 3.8]); P.push([s.cx, s.cz, 3.2]); });
+  Object.keys(NPC_DEF).forEach(k => { if (k === 'boer') return; const d = NPC_DEF[k], p = cw(d.c, d.u, d.v); P.push([p[0], p[1], 3.4]); });
+  for (let c = 0; c < 4; c++) CAMP_SITES.forEach(s => { const p = cw(c, s[0], s[1]); P.push([p[0], p[1], 6]); });
+  P.push([CIRCLE[0], CIRCLE[1], 9]); return P;
+})();
+function decoBlocked(x, z) {
+  if (roadDist(x, z) < 2.2 || inField(x, z, 1)) return true;
+  for (let i = 0; i < decoKeepPts.length; i++) { const k = decoKeepPts[i]; if (Math.hypot(x - k[0], z - k[1]) < k[2]) return true; }
+  return false;
+}
+/* plaatsbaar: buiten het bebouwbare vierkant, en in een hoekzak alleen waar je ook kunt lopen */
+function decoOk(x, z) { if (x >= 0 && x <= MS && z >= 0 && z <= MS) return sqOut(x, z); return outerOk(x, z) && outDepth(x, z) < OUTD - 3; }
+const gh = (x, z) => Math.max(0, outerH(x, z));
+
+/* ---------- vaste voorwerpen (één mesh) ---------- */
+function dReed(gb, R) { for (let i = 0; i < 4; i++) { const x = (R() - .5) * 1.2, z = (R() - .5) * 1.2, h = 1.2 + R() * 1.1; gb.cyl(x, 0, z, .05, h, 0x6f8a3c, 4, .035); gb.cyl(x, h - .1, z, .09, .38, 0x5a3a22, 5, .07); } }
+function dPuddle(gb, R, r) { gb.cyl(0, .05, 0, r, .04, 0x2a4650, 11, r * .97); gb.cyl(0, .09, 0, r * .62, .02, 0x34566a, 9, r * .6); }
+function dStump(gb, R) { gb.cyl(0, 0, 0, .5, .55, 0x6a4a2c, 6, .42); gb.cyl(0, .55, 0, .4, .05, 0xb89a6a, 6, .38); }
+function dDead(gb, R) { const h = 2.6 + R() * 1.6; gb.cyl(0, 0, 0, .28, h, 0x4a3a2c, 5, .1); for (let i = 0; i < 4; i++) { gb.push(0, h * (.45 + i * .13), 0, i * 1.7 + R(), 1); gb.box(.55, 0, 0, 1.1, .09, .09, 0x4a3a2c, .1, true); gb.pop(); } }
+function dGrave(gb, R) { const cross = R() < .3; if (cross) { gb.box(0, .6, 0, .12, 1.2, .1, 0x8a8a84, .06, true); gb.box(0, .85, 0, .6, .12, .1, 0x8a8a84, .06, true); } else { gb.box(0, .42, 0, .6, .84, .16, 0x8c8c86, .06, true); gb.box(0, .9, 0, .46, .22, .16, 0x9a9a94, .06, true); } gb.box(0, .04, .5, .62, .08, 1.0, 0x5a7a40, .1, true); }
+function dFence(gb) { gb.box(-1.2, .55, 0, .1, 1.1, .1, 0x2a2a2e, 0, true); gb.box(1.2, .55, 0, .1, 1.1, .1, 0x2a2a2e, 0, true); gb.box(0, .85, 0, 2.4, .06, .06, 0x2a2a2e, 0, true); gb.box(0, .4, 0, 2.4, .06, .06, 0x2a2a2e, 0, true); for (let i = -2; i <= 2; i++) gb.cyl(i * .5, 1.0, 0, .05, .18, 0x2a2a2e, 4, 0); }
+function dPost(gb) { gb.cyl(0, 0, 0, .07, 2.3, 0x3a2e24, 5, .06); gb.box(0, 2.45, 0, .28, .3, .28, 0xffe7a0, 0, true); gb.cyl(0, 2.6, 0, .24, .16, 0x2a2a2e, 4, 0); }
+function dStone(gb, R) { const h = 1.8 + R() * 1.4; gb.cyl(0, 0, 0, .55, h, 0x9a9ca4, 5, .34); gb.cyl(0, h * .55, 0, .5, h * .12, 0x5e8a4a, 5, .46); }
+function dFlowers(gb, R) { const cols = [0xff6a8a, 0xffe05a, 0xb08aff, 0xffffff, 0xff9a40]; for (let i = 0; i < 9; i++) { const x = (R() - .5) * 1.8, z = (R() - .5) * 1.8; gb.cyl(x, 0, z, .025, .32, 0x4f8a3a, 4, .02); gb.cyl(x, .3, z, .1, .1, cols[Math.floor(R() * cols.length)], 5, .06); } }
+function dBush(gb, R, s) { gb.cyl(0, 0, 0, 1.1 * s, .9 * s, R() < .5 ? 0x3f7a35 : 0x4a8a3c, 6, .55 * s, .25); }
+function dRocks(gb, R) { for (let i = 0; i < 3; i++) { const a = i * 2.1 + R(), s = .5 + R() * .5; gb.cyl(Math.sin(a) * .8, 0, Math.cos(a) * .8, s, s * .8, R() < .5 ? 0x8c8c86 : 0x7d7d78, 5, s * .5, .2); } }
+function dBale(gb) { gb.cyl(0, 0, 0, .72, .85, 0xd8c060, 8, .72); gb.cyl(0, .85, 0, .72, .04, 0xc0a848, 8, .66); }
+function dScarecrow(gb) { gb.cyl(0, 0, 0, .05, 2.1, 0x6a4a2c, 4, .05); gb.box(0, 1.6, 0, 1.4, .08, .08, 0x6a4a2c, 0, true); gb.box(0, 1.25, 0, .42, .68, .22, 0x8a6a3a, .05, true); gb.box(-.62, 1.5, 0, .3, .3, .12, 0xd8c060, 0, true); gb.box(.62, 1.5, 0, .3, .3, .12, 0xd8c060, 0, true); gb.box(0, 1.8, 0, .3, .3, .3, 0xd8b890, .04, true); gb.cyl(0, 1.92, 0, .3, .05, 0x5a3a20, 7); gb.cyl(0, 1.96, 0, .17, .24, 0x5a3a20, 7, .14); }
+function dSkep(gb) { gb.box(0, .5, 0, 1.6, .12, 1.0, 0x6a4a2c, 0, true); gb.cyl(-.3, .56, 0, .34, .34, 0xe0b84a, 8, .26); gb.cyl(-.3, .9, 0, .26, .22, 0xd8a838, 8, .12); gb.cyl(.35, .56, .05, .3, .3, 0xe0b84a, 8, .24); gb.cyl(.35, .86, .05, .24, .2, 0xd8a838, 8, .1); gb.cyl(-.7, 0, -.35, .05, .5, 0x6a4a2c, 4); gb.cyl(.7, 0, -.35, .05, .5, 0x6a4a2c, 4); gb.cyl(-.7, 0, .35, .05, .5, 0x6a4a2c, 4); gb.cyl(.7, 0, .35, .05, .5, 0x6a4a2c, 4); }
+function dField(gb, R, f) {   // f = [u0,v0,w,d] in de zuidoosthoek
+  const w = f[2], d = f[3]; gb.box(0, .12, 0, w, .24, d, 0x8a7a3a, .05, true);
+  for (let i = 0; i < Math.floor(w / 1.15); i++) for (let j = 0; j < Math.floor(d / 1.15); j++) { const x = -w / 2 + .6 + i * 1.15 + (R() - .5) * .2, z = -d / 2 + .6 + j * 1.15 + (R() - .5) * .2, h = .62 + R() * .22; gb.cyl(x, .2, z, .12, h, R() < .5 ? 0xd8b84a : 0xc8a83e, 4, .02); }
+}
+function dFallen(gb, R) { gb.cyl(0, .5, 0, .5, 4.6, 0x6a4a2c, 6, .42); gb.push(0, 0, 0, Math.PI / 2, 1); gb.cyl(0, .45, 0, .5, 4.6, 0x6a4a2c, 6, .42); gb.pop(); for (let i = 0; i < 3; i++) gb.cyl(-2 + i * .4, .6, .6, .1, .35, 0xe8e0d0, 5, .12); }
+function dTower(gb) {   // uitkijktoren
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(p => gb.cyl(p[0] * 1.1, 0, p[1] * 1.1, .14, 4.2, 0x6a4a2c, 5, .12));
+  gb.box(0, 4.15, 0, 3.0, .18, 3.0, 0x8a6a3a, .05, true); [[0, 1.45], [0, -1.45]].forEach(p => gb.box(p[0], 4.75, p[1], 3.0, .9, .1, 0x7a5a30, .05, true)); [[1.45, 0], [-1.45, 0]].forEach(p => gb.box(p[0], 4.75, p[1], .1, .9, 3.0, 0x7a5a30, .05, true));
+  for (let i = 0; i < 6; i++) gb.box(-1.1 - .12, .35 + i * .7, 1.25, .08, .08, .55, 0x5a3a20, 0, true);
+  gb.cyl(0, 5.45, 0, 2.4, 1.2, 0x8a3a2a, 4, .1); gb.cyl(0, 5.2, 0, .06, 1.9, 0x5a3a20, 4); gb.box(.45, 6.6, 0, .8, .4, .04, 0xc03a2a, 0, true);
+}
+function dCamp(gb, R) {
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; gb.cyl(Math.sin(a) * .85, 0, Math.cos(a) * .85, .2, .22, 0x8c8c86, 5, .14); }
+  for (let i = 0; i < 3; i++) { gb.push(0, 0, 0, i * 1.05, 1); gb.box(0, .16, 0, 1.15, .16, .16, 0x4a3220, .05, true); gb.pop(); }
+  for (let i = 0; i < 3; i++) { gb.push(Math.sin(i * 2.1 + .7) * 1.9, 0, Math.cos(i * 2.1 + .7) * 1.9, i, 1); gb.box(0, .22, 0, 1.6, .44, .5, 0x6a4a2c, .05, true); gb.pop(); }
+}
+function dChapel(gb, R) {
+  gb.box(-2.4, 1.4, 0, .35, 2.8, 5, 0x9a9a92, .06, true); gb.box(2.4, 1.0, -.6, .35, 2.0, 3.8, 0x9a9a92, .06, true); gb.box(0, 1.6, -2.5, 4.8, 3.2, .35, 0x9a9a92, .06, true);
+  gb.box(-1.4, 1.1, 2.5, 1.8, 2.2, .35, 0x9a9a92, .06, true); gb.box(1.4, .6, 2.5, 1.8, 1.2, .35, 0x9a9a92, .06, true); gb.box(0, 3.1, 2.5, 1.0, .35, .35, 0x7a5a30, .05, true);
+  gb.push(0, 3.2, 0, 0, 1); gb.box(-.8, 0, 0, .18, .18, 4.8, 0x5a3a20, .05, true); gb.box(.8, 0, -.2, .18, .18, 3.6, 0x5a3a20, .05, true); gb.pop();
+}
+function dGraveMound(gb, R) { gb.cyl(0, 0, 0, 3.2, 1.1, 0x5a7a40, 10, .9); gb.box(0, .9, 1.8, .9, 1.5, .24, 0x8c8c86, .06, true); dDead(gb, R); }
+function dPond(gb, R) { gb.cyl(0, .05, 0, 3.8, .05, 0x2e6070, 14, 3.7); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; gb.push(Math.sin(a) * 4.1, 0, Math.cos(a) * 4.1, a, 1); dReed(gb, R); gb.pop(); } for (let i = 0; i < 5; i++) gb.cyl((R() - .5) * 4, .1, (R() - .5) * 4, .34, .02, 0x4e8e40, 7, .32); }
+function dTall(gb, R) { for (let i = 0; i < 11; i++) { const x = (R() - .5) * 3.4, z = (R() - .5) * 3.4; gb.cyl(x, 0, z, .07, .9 + R() * .5, 0x5e9a44, 4, .02); gb.cyl(x, 1.05, z, .09, .1, 0xd8f080, 5, .05); } }
+function dHide(gb, R) { dRocks(gb, R); for (let i = 0; i < 3; i++) { const a = i * 2.2 + 1; gb.push(Math.sin(a) * 1.6, 0, Math.cos(a) * 1.6, 0, 1); dBush(gb, R, .8 + R() * .3); gb.pop(); } }
+function dRoadRibbon(gb, P, halfW, col) {
+  for (let i = 0; i + 1 < P.length; i++) {
+    const ax = P[i][0], az = P[i][1], bx = P[i + 1][0], bz = P[i + 1][1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 1.6)), nx = -(bz - az) / L * halfW, nz = (bx - ax) / L * halfW;
+    for (let k = 0; k < n; k++) {
+      const t0 = k / n, t1 = (k + 1) / n, x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1;
+      const q = [[x0 + nx, z0 + nz], [x0 - nx, z0 - nz], [x1 - nx, z1 - nz], [x1 + nx, z1 + nz]].map(p => [p[0], gh(p[0], p[1]) + .07, p[1]]);
+      const yy = Math.max(q[0][1], q[1][1], q[2][1], q[3][1]) + .03; q.forEach(p => { p[1] = yy; });
+      gb.quad(q[0], q[1], q[2], q[3], [0, 1, 0], gb.col(col, .06));
+    }
+  }
+}
+function buildDeco() {
+  const gb = new GB(555), R = seeded(901), place = (x, z, rot, f) => { gb.push(x, gh(x, z), z, rot, 1); f(); gb.pop(); };
+  // wegen: ringweg + zijpaden
+  roadSegs.forEach((P, i) => dRoadRibbon(gb, P, i === 0 ? 1.2 : .85, i === 0 ? 0xa8926a : 0x9c8a62));
+  // velden (zuidoosten)
+  FIELDS.forEach(f => { const uv = [f[0] + f[2] / 2, f[1] + f[3] / 2], p = cw(3, uv[0], uv[1]); place(p[0], p[1], 0, () => dField(gb, R, f)); });
+  // sfeer per hoek: willekeurige voorwerpen, alleen buiten het bebouwbare vierkant
+  const mk = { 0: [[dReed, 46, 1], [dStump, 14, 1], [dDead, 8, 1], [dPuddle, 18, 1]], 1: [[dGrave, 60, 1], [dFence, 12, 1], [dDead, 10, 1], [dPost, 7, 1]], 2: [[dStone, 14, 1], [dFlowers, 36, 1], [dTall, 18, 1], [dBush, 12, 1]], 3: [[dBale, 12, 1], [dBush, 8, 1], [dFence, 8, 1]] };
+  for (let c = 0; c < 4; c++) {
+    mk[c].forEach(([f, n]) => {
+      for (let i = 0, got = 0; i < n * 14 && got < n; i++) {
+        const u = -36 + R() * 140, v = -36 + R() * 140, p = cw(c, u, v), x = p[0], z = p[1];
+        if (cornerOf(x, z) !== c || !decoOk(x, z) || biomeW(x, z) < .55 || decoBlocked(x, z) || nearLM(x, z, 9) || (c === 3 && inField(x, z, 1.5))) continue;
+        if (outDepth(x, z) > 0 && outerH(x, z) > 3.2) continue;
+        got++; const rot = R() * 6.283;
+        place(x, z, rot, () => { if (f === dPuddle) { if (outerH(x, z) > .02) return; f(gb, R, .9 + R() * 1.1); } else if (f === dBush) f(gb, R, .8 + R() * .5); else f(gb, R); });
+      }
+    });
+  }
+  // vaste plekjes
+  const site = (c, u, v, rot, f) => { const p = cw(c, u, v); place(p[0], p[1], rot, () => f(gb, R)); };
+  for (let c = 0; c < 4; c++) {
+    site(c, -24, -24, c * 1.57, dTower); site(c, -14, 10, 0, dCamp);
+    const sx = (c & 1) ? -1 : 1;
+    if (c === 0) { site(c, 36, 9, 0.4, dFallen); site(c, 9, 38, 0, dPond); }
+    if (c === 1) { site(c, 36, 9, 0, dGraveMound); site(c, 9, 38, .6, dChapel); }
+    if (c === 2) { site(c, 36, 9, 0, dTall); site(c, 9, 38, 0, dFlowers); site(c, 11, 38, 1, dFlowers); site(c, 7, 36, 2, dFlowers); }
+    if (c === 3) { site(c, 36, 9, 0, dScarecrow); site(c, 9, 38, 0.3, dSkep); }
+  }
+  SPOTS.forEach(s => { if (s.k === 'hide') place(s.x, s.z, s.i, () => dHide(gb, R)); });
+  VW.deco = gbMesh(gb, true, true); VW.scene.add(VW.deco);
+  buildDecoDyn();
+}
+
+/* ---------- levende dingen: dieren, vuurvliegjes, mist, vuur ---------- */
+const ctex = (key, w, h, draw) => DECO.txt[key] || (DECO.txt[key] = (() => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); return t; })());
+function txtSprite(text, col, sc) {
+  const t = ctex('t:' + text + col, 256, 56, (g, w, h) => { g.font = '600 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(16,12,8,.72)'; const tw = Math.min(w - 8, g.measureText(text).width + 24); g.beginPath(); g.roundRect ? g.roundRect((w - tw) / 2, 6, tw, h - 12, 10) : g.rect((w - tw) / 2, 6, tw, h - 12); g.fill(); g.fillStyle = col || '#f0e6c8'; g.fillText(text, w / 2, h / 2 + 1); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(sc * 4.6, sc * 1, 1); return s;
+}
+function markSprite(ch, col) {
+  const t = ctex('m:' + ch + col, 64, 64, (g, w, h) => { g.font = '700 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#1a140c'; g.strokeText(ch, w / 2, h / 2 + 3); g.fillStyle = col; g.fillText(ch, w / 2, h / 2 + 3); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); s.scale.set(.9, .9, 1); s.renderOrder = 5; return s;
+}
+const glowTex = () => ctex('glow', 64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+function glowSprite(col, sc) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(sc, sc, 1); return s; }
+
+const ANI = {
+  deer: gb => { gb.box(0, 1.0, 0, .55, .55, 1.2, 0x9a6a3a, .05, true); gb.box(0, 1.5, .62, .2, .6, .2, 0x9a6a3a, .05, true); gb.box(0, 1.85, .9, .22, .24, .42, 0x9a6a3a, .05, true); gb.box(0, .95, -.64, .16, .2, .1, 0xf0e8d8, 0, true); [[-.17, .55], [.17, .55], [-.17, -.5], [.17, -.5]].forEach(p => gb.box(p[0], .38, p[1], .1, .76, .1, 0x6a4a2c, 0, true)); [[-.1, 0], [.1, 0]].forEach(p => { gb.box(p[0], 2.1, 1.0, .04, .38, .04, 0x8a7a5a, 0, true); gb.box(p[0] * 2, 2.35, 1.0, .04, .2, .04, 0x8a7a5a, 0, true); }); },
+  rabbit: gb => { gb.box(0, .2, 0, .24, .24, .42, 0xb0a08a, .05, true); gb.box(0, .3, .24, .16, .18, .18, 0xb0a08a, .05, true); gb.box(-.04, .5, .24, .04, .22, .04, 0xb0a08a, 0, true); gb.box(.04, .5, .24, .04, .22, .04, 0xb0a08a, 0, true); gb.box(0, .22, -.24, .1, .1, .1, 0xf0e8d8, 0, true); },
+  frog: gb => { gb.box(0, .1, 0, .22, .14, .26, 0x5a8a3a, .05, true); gb.box(-.07, .2, .1, .07, .07, .07, 0xd8e8a0, 0, true); gb.box(.07, .2, .1, .07, .07, .07, 0xd8e8a0, 0, true); },
+  bird: gb => { gb.box(0, 0, 0, .16, .12, .4, 0x22222a, 0, true); gb.box(0, 0, .25, .08, .08, .14, 0x22222a, 0, true); gb.box(0, 0, .33, .04, .04, .1, 0xd8a838, 0, true); },
+  wing: gb => { gb.box(.3, 0, 0, .6, .02, .26, 0x2a2a32, 0, true); },
+  bfly: gb => { gb.box(.1, 0, 0, .2, .01, .16, 0xffffff, 0, true); }
+};
+function aMesh(kind) { const gb = new GB(77 + kind.length); ANI[kind](gb); const g = new THREE.Mesh(gb.geo(), sMats()); g.castShadow = false; return g; }
+function spawnFauna() {
+  const R = seeded(31337), add = (kind, c, n, o) => {
+    for (let i = 0; i < n; i++) {
+      for (let t = 0; t < 60; t++) {
+        const p = o.pocket ? cw(c, -22 + R() * 6, -22 + R() * 6) : cw(c, -20 + R() * 100, -20 + R() * 100); if (cornerOf(p[0], p[1]) !== c || !decoOk(p[0], p[1]) || biomeW(p[0], p[1]) < .6 || (!o.pocket && outDepth(p[0], p[1]) > 0 && outerH(p[0], p[1]) > 3)) continue;
+        const m = kind === 'bfly' ? new THREE.Group() : aMesh(kind); m.position.set(p[0], gh(p[0], p[1]), p[1]); VW.scene.add(m);
+        const a = { k: kind, c, m, x: p[0], z: p[1], hx: p[0], hz: p[1], tx: p[0], tz: p[1], t: R() * 3, yaw: R() * 6.28, hop: 0, ph: R() * 6.28, spd: o.spd, flee: o.flee, rad: o.rad || 26, hopH: o.hopH || 0 };
+        if (kind === 'bird') { a.wl = aMesh('wing'); a.wr = aMesh('wing'); a.wr.scale.x = -1; m.add(a.wl); m.add(a.wr); a.alt = 12 + R() * 8; a.r = 7 + R() * 7; a.s = (R() < .5 ? 1 : -1) * (.25 + R() * .2); }
+        if (kind === 'bfly') { const col = [0xffd040, 0xff7ab0, 0x80c8ff, 0xffffff][Math.floor(R() * 4)], wg = new THREE.PlaneGeometry(.24, .18); wg.translate(.12, 0, 0); const wm = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }); a.wl = new THREE.Group(); a.wr = new THREE.Group(); const l = new THREE.Mesh(wg, wm), r = new THREE.Mesh(wg, wm); l.rotation.x = r.rotation.x = -Math.PI / 2; a.wl.add(l); a.wr.add(r); a.wr.scale.x = -1; m.add(a.wl, a.wr); }
+        DECO.fauna.push(a); break;
+      }
+    }
+  };
+  add('deer', 2, 3, { spd: 1.0, flee: 12, rad: 24 }); add('deer', 0, 2, { spd: 1.0, flee: 12, rad: 22 });
+  add('rabbit', 2, 4, { spd: 2.4, flee: 8, rad: 20, hopH: .28 }); add('rabbit', 3, 5, { spd: 2.4, flee: 8, rad: 22, hopH: .28 });
+  add('frog', 0, 7, { spd: 1.6, flee: 3, rad: 14, hopH: .22 });
+  add('bird', 3, 6, { spd: 1, pocket: 1 }); add('bird', 1, 4, { spd: 1, pocket: 1 });
+  add('bfly', 2, 9, { spd: 1.0, rad: 18 });
+}
+function buildDecoDyn() {
+  spawnFauna();
+  // vuurvliegjes (alleen zichtbaar als het donker is, een heel klein beetje ook overdag) en mist
+  const N = 90, pos = new Float32Array(N * 3), R = seeded(777); DECO.flyD = [];
+  for (let i = 0, c = 0; i < N; i++) { c = i < 60 ? 2 : i < 80 ? 0 : 1; let p; for (let t = 0; t < 80; t++) { p = cw(c, -20 + R() * 80, -20 + R() * 80); if (cornerOf(p[0], p[1]) === c && decoOk(p[0], p[1]) && biomeW(p[0], p[1]) > .9 && !(p[0] >= 0 && p[0] <= MS && p[1] >= 0 && p[1] <= MS && Math.min(...uvOf(c, p[0], p[1])) > 18) && !(outDepth(p[0], p[1]) > 0 && outerH(p[0], p[1]) > 3)) break; } DECO.flyD.push({ x: p[0], z: p[1], ph: R() * 6.28, r: 1 + R() * 2.5, sp: .4 + R() * .6, y: .6 + R() * 2.4 }); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  DECO.flies = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(), color: 0xd8ff70, size: .55, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .4, sizeAttenuation: true })); DECO.flies.frustumCulled = false; VW.scene.add(DECO.flies);
+  const R2 = seeded(555);
+  for (let i = 0; i < 26; i++) {
+    const c = i < 14 ? 0 : 1, p = cw(c, -24 + R2() * 90, -24 + R2() * 90); if (!decoOk(p[0], p[1]) || biomeW(p[0], p[1]) < .97 || cornerOf(p[0], p[1]) !== c) { continue; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9 + R2() * 6, 2.4 + R2() * 1.6), new THREE.MeshBasicMaterial({ map: glowTex(), color: c === 0 ? 0xcfe8e0 : 0xd8d8e8, transparent: true, opacity: .0, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(p[0], gh(p[0], p[1]) + 1.1, p[1]); m.rotation.y = R2() * 3.14; m.userData = { ph: R2() * 6.28, bx: p[0], bz: p[1], o: .22 + R2() * .12 }; DECO.mist.push(m); VW.scene.add(m);
+  }
+  // vlammen van de kampvuren
+  DECO.fires = [];
+  for (let c = 0; c < 4; c++) { const p = cw(c, -14, 10), f = new THREE.Group(), y = gh(p[0], p[1]); const f1 = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.1, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: .92 })), f2 = new THREE.Mesh(new THREE.ConeGeometry(.24, .8, 6), new THREE.MeshBasicMaterial({ color: 0xffe070 })); f1.position.y = .75; f2.position.y = .62; f.add(f1, f2, glowSprite(0xff9a40, 3.4)); f.children[2].position.y = 1; f.position.set(p[0], y, p[1]); VW.scene.add(f); DECO.fires.push(f); }
+  DECO.ready = true;
+}
+
+/* ---------- voorwerpen van het verkennen: kistjes, NPC's, onderdelen, kamp ---------- */
+const CHEST_COL = { h: [0x7a5028, 0x9a9aa0], g: [0x8a6a28, 0xf0c030], x: [0x34506a, 0x70c0ff], w: [0x6a2a5a, 0xff9ad8], m: [0x7a5028, 0x9a9aa0] };
+const chestGeoC = {};
+function chestGeo(k) { return chestGeoC[k] || (chestGeoC[k] = (() => { const gb = new GB(9), c = CHEST_COL[k]; gb.box(0, .3, 0, .9, .6, .6, c[0], .04, true); gb.cyl(0, .6, 0, .3, .9, c[0], 6, .3, 0); gb.box(0, .3, .31, .94, .1, .04, c[1], 0, true); gb.box(0, .52, .31, .14, .2, .06, c[1], 0, true); gb.box(-.4, .3, 0, .06, .62, .62, c[1], 0, true); gb.box(.4, .3, 0, .06, .62, .62, c[1], 0, true); return gb.geo(); })()); }
+const NPC_LOOK = {
+  visser: { body: 0x3a6a9a, helm: 0xc9b070, legs: 0x4a4030 }, archeoloog: { body: 0x7a5a38, helm: 0xb09a68, legs: 0x4a3a2a }, druide: { body: 0x3a6a3a, hood: 0x2e5a2e, legs: 0x3a3a2a, arm: 0x3a6a3a },
+  molenaar: { body: 0xe8e0d0, helm: 0xf0ece0, legs: 0x6a5a48 }, boer: { body: 0x8a3a2a, helm: 0xd8c060, legs: 0x4a4a5a }
+};
+function npcGeo(k) { const gb = new GB(k.length * 13), L = NPC_LOOK[k]; humanoid(gb, { body: L.body, helm: L.helm, hood: L.hood, legs: L.legs, arm: L.arm, s: 1.05 }); if (k === 'visser') { gb.cyl(.6, 0, .1, .03, 2.2, 0x6a4a2c, 4); gb.box(.6, 2.2, .1, .5, .02, .5, 0x9ab0c0, 0, true); } if (k === 'druide') { gb.cyl(.55, 0, .1, .05, 2.1, 0x6a4a2c, 4); gb.cyl(.55, 2.05, .1, .14, .26, 0x70e8c0, 5, .02); } if (k === 'molenaar') gb.box(0, 1.2, -.32, .5, .6, .2, 0xd8c8a0, 0, true); if (k === 'archeoloog') gb.box(-.45, 1.0, .2, .3, .22, .18, 0x5a4a30, 0, true); return gb.geo(); }
+const itemGeoC = {};
+function itemGeo(k) { return itemGeoC[k] || (itemGeoC[k] = (() => { const gb = new GB(5); if (k === 'net') { for (let i = 0; i < 4; i++) { gb.push(0, 0, 0, i * .8, 1); gb.box(0, .06, 0, .9, .04, .06, 0x6a9ab0, 0, true); gb.pop(); } gb.cyl(0, .02, 0, .5, .04, 0x3a7a90, 7, .46); } else if (k === 'steen') { gb.cyl(0, 0, 0, .38, .5, 0xa0a4ae, 5, .2); gb.cyl(.3, 0, .2, .2, .26, 0x8a8e98, 5, .12); gb.box(0, .52, 0, .12, .02, .3, 0x70e8ff, 0, true); } else { gb.box(0, .3, 0, .5, .6, .36, 0xc8a870, .05, true); gb.cyl(0, .58, 0, .2, .12, 0x9a7a48, 6, .08); gb.box(0, .3, .19, .52, .06, .04, 0x7a5a30, 0, true); } return gb.geo(); })()); }
+
+function decoSync() {
+  const X = G.ex, D = DECO.dyn, seen = new Set(), me = ME(), t = VW.t;
+  const get = (key, mk) => { seen.add(key); let o = D.get(key); if (!o) { o = mk(); D.set(key, o); VW.scene.add(o.g); } return o; };
+  if (X) {
+    X.ch.forEach(c => {
+      if (c.o && c.o !== G.me) return;
+      const o = get('c' + c.id, () => { const g = new THREE.Group(), m = new THREE.Mesh(chestGeo(c.k === 'm' ? 'h' : c.k), sMats()), gl = glowSprite(c.k === 'x' ? 0x70c0ff : c.k === 'w' ? 0xff9ad8 : 0xffd860, 2.6); gl.position.y = .9; m.castShadow = true; g.add(m, gl); if (c.k === 'w') { const b = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 50, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff9ad8, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); b.position.y = 25; g.add(b); } g.position.set(c.x, c.y || gh(c.x, c.z), c.z); g.rotation.y = (c.id * 1.7) % 6.28; return { g, gl, k: c.k }; });
+      const d = me ? dist(me.x, me.z, c.x, c.z) : 99; o.gl.visible = d < 22 || c.k === 'w'; o.gl.material.opacity = .55 + Math.sin(t * 3 + c.id) * .35; o.g.position.y = (c.y || 0) + 0.0;
+    });
+    X.it.forEach(i => {
+      const o = get('i' + i.id, () => { const g = new THREE.Group(), m = new THREE.Mesh(itemGeo(i.k), sMats()), gl = glowSprite(0xbfffdc, 1.8); gl.position.y = .7; g.add(m, gl); g.position.set(i.x, i.y || gh(i.x, i.z), i.z); g.rotation.y = i.id; return { g, gl }; });
+      const d = me ? dist(me.x, me.z, i.x, i.z) : 99; o.gl.visible = d < 16; o.gl.material.opacity = .4 + Math.sin(t * 3.4 + i.id) * .3;
+    });
+    X.np.forEach(n => {
+      const o = get('n' + n.id, () => {
+        const g = new THREE.Group(), m = new THREE.Mesh(npcGeo(n.k), sMats()), nm = n.k === 'boer' ? 'Boer Dries' : NPC_DEF[n.k].n, lb = txtSprite(nm, '#f0e6c8', .5); m.castShadow = true; lb.position.y = 2.85; const mk = markSprite('!', '#ffd24a'); mk.position.y = 3.5; g.add(m, lb, mk); return { g, m, mk, st: '' };
+      });
+      const q = X.q[n.k], y = gh(n.x, n.z), mk = npcMark(n); o.g.position.set(n.x, y, n.z);
+      if (o.st !== mk) { o.st = mk; const col = mk === '!' ? '#ffd24a' : mk === '?' ? '#7be07b' : ''; o.mk.visible = !!col; if (col) { o.g.remove(o.mk); o.mk = markSprite(mk, col); o.mk.position.y = 3.5; o.g.add(o.mk); } }
+      o.mk.position.y = 3.5 + Math.sin(t * 2.4 + n.id) * .12;
+      if (me && dist(me.x, me.z, n.x, n.z) < 14) { const ty = Math.atan2(me.x - n.x, me.z - n.z); let dy = ty - o.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.g.rotation.y += dy * .1; }
+      o.m.position.y = n.f ? Math.abs(Math.sin(t * 7)) * .08 : 0;
+    });
+    if (X.camp) {
+      const o = get('camp', () => { const gb = new GB(21); gb.cyl(-1.6, 0, -1.2, 1.7, 2.3, 0x8a5a3a, 6, .08); gb.box(1.6, .45, -1, .8, .9, .8, 0x6a4a2c, .05, true); gb.box(2.2, .3, -.2, .6, .6, .6, 0x7a5a30, .05, true); gb.box(0, 1.4, 1.8, .06, 2.8, .06, 0x5a3a20, 0, true); gb.box(.4, 2.4, 1.8, .8, .5, .04, 0x9a2a22, 0, true); const m = new THREE.Mesh(gb.geo(), sMats()), g = new THREE.Group(), fl = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2a })); fl.position.y = .5; g.add(m, fl, glowSprite(0xff9a40, 3)); g.children[2].position.y = .9; g.position.set(X.camp.x, 0, X.camp.z); return { g, fl }; });
+      o.fl.scale.y = 1 + Math.sin(t * 13) * .18;
+    }
+    // de cirkel van de druïde gloeit zodra de opdracht loopt
+    const dq = X.q.druide; if (dq && dq.s === 1) { const o = get('cirkel', () => { const g = new THREE.Mesh(new THREE.RingGeometry(CIRCLE_R - .35, CIRCLE_R, 40), new THREE.MeshBasicMaterial({ color: 0x70e8c0, transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); g.rotation.x = -Math.PI / 2; g.position.set(CIRCLE[0], .14, CIRCLE[1]); return { g }; }); o.g.material.opacity = .35 + Math.sin(t * 4) * .2; }
+  }
+  D.forEach((o, k) => { if (!seen.has(k)) { VW.scene.remove(o.g); D.delete(k); } });
+  // geluid: een zacht geglinster als je dicht bij een kist bent
+  if (X && me && t > DECO.nextGlint) { let bd = 99; X.ch.forEach(c => { if (!c.o || c.o === G.me) bd = Math.min(bd, dist(me.x, me.z, c.x, c.z)); }); if (bd < 9) { sfx('glint', 1 - bd / 9); DECO.nextGlint = t + 2.6; } }
+}
+const fleeFrom = (a, px, pz, r) => Math.hypot(a.x - px, a.z - pz) < r;
+function updDeco(dt) {
+  if (!DECO.ready) return; DECO.t += dt; const t = VW.t, me = ME();
+  decoSync();
+  const night = Math.max(VW.mood || 0, (VW.evK && VW.evK.nacht) || 0);
+  // dieren
+  DECO.fauna.forEach(a => {
+    const m = a.m; if (me && Math.hypot(me.x - a.x, me.z - a.z) > 110) { m.visible = false; return; } m.visible = true;
+    if (a.k === 'bird') { a.ph += dt * a.s; const cx = a.hx, cz = a.hz; a.x = cx + Math.sin(a.ph) * a.r; a.z = cz + Math.cos(a.ph) * a.r; m.position.set(a.x, a.alt + Math.sin(t * 1.3 + a.ph) * .6, a.z); m.rotation.y = Math.atan2(Math.cos(a.ph) * a.s, -Math.sin(a.ph) * a.s); const fl = Math.sin(t * 11 + a.ph * 5) * .6; a.wl.rotation.z = fl; a.wr.rotation.z = -fl; return; }
+    if (a.k === 'bfly') { a.ph += dt * 9; a.t -= dt; if (a.t <= 0) { a.t = 1 + Math.random() * 2; a.tx = a.hx + (Math.random() - .5) * 14; a.tz = a.hz + (Math.random() - .5) * 14; } const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz) || 1, nx = a.x + dx / l * 1.4 * dt, nz = a.z + dz / l * 1.4 * dt; if (decoOk(nx, nz) && !(biomeW(nx, nz) < .5)) { a.x = nx; a.z = nz; } else a.t = 0; m.position.set(a.x, gh(a.x, a.z) + 1.0 + Math.sin(a.ph * .3) * .35, a.z); m.rotation.y = Math.atan2(dx, dz); const f = Math.sin(a.ph) * .9; a.wl.rotation.z = f; a.wr.rotation.z = -f; return; }
+    a.t -= dt; let run = false;
+    if (me && fleeFrom(a, me.x, me.z, a.flee) && a.flee) { const dx = a.x - me.x, dz = a.z - me.z, l = Math.hypot(dx, dz) || 1; a.tx = a.x + dx / l * 8; a.tz = a.z + dz / l * 8; a.t = 1.2; run = true; }
+    else if (a.t <= 0) { a.t = 2 + Math.random() * 5; const an = Math.random() * 6.28, d = 3 + Math.random() * 9; a.tx = a.hx + Math.sin(an) * Math.min(d, a.rad); a.tz = a.hz + Math.cos(an) * Math.min(d, a.rad); if (Math.random() < .3) { a.tx = a.x; a.tz = a.z; } }
+    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz);
+    if (l > .3) {
+      const sp = a.spd * (run ? 4 : 1) * dt, nx = a.x + dx / l * sp, nz = a.z + dz / l * sp;
+      if (decoOk(nx, nz) && cornerOf(nx, nz) === a.c && !(outDepth(nx, nz) > 0 && outerH(nx, nz) > 3.4)) { a.x = nx; a.z = nz; a.yaw = Math.atan2(dx, dz); } else { a.tx = a.x; a.tz = a.z; }
+      a.hop = a.hopH ? Math.abs(Math.sin(t * (run ? 14 : 8) + a.ph)) * a.hopH : Math.abs(Math.sin(t * 6 + a.ph)) * .03;
+    } else a.hop = 0;
+    m.position.set(a.x, gh(a.x, a.z) + a.hop, a.z); let dy = a.yaw - m.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.rotation.y += dy * Math.min(1, dt * 6);
+  });
+  // vuurvliegjes
+  if (DECO.flies) { const pa = DECO.flies.geometry.attributes.position; DECO.flyD.forEach((f, i) => { const x = f.x + Math.sin(t * f.sp + f.ph) * f.r, z = f.z + Math.cos(t * f.sp * .8 + f.ph) * f.r; pa.setXYZ(i, x, gh(x, z) + f.y + Math.sin(t * 1.7 + f.ph) * .4, z); }); pa.needsUpdate = true; DECO.flies.material.opacity = .22 + night * .75; DECO.flies.material.size = .5 + night * .25; }
+  // mist (moeras en kerkhof)
+  DECO.mist.forEach(m => { const u = m.userData; m.position.x = u.bx + Math.sin(t * .1 + u.ph) * 3; m.position.z = u.bz + Math.cos(t * .08 + u.ph) * 3; m.material.opacity = u.o * (.55 + .45 * Math.sin(t * .3 + u.ph)) * (.7 + night * .5); if (me) m.lookAt(me.x, m.position.y, me.z); });
+  // kampvuren
+  DECO.fires.forEach((f, i) => { f.children[0].scale.set(1 + Math.sin(t * 12 + i) * .12, 1 + Math.sin(t * 9 + i * 2) * .25, 1); f.children[1].scale.y = 1 + Math.sin(t * 15 + i) * .2; f.children[2].material.opacity = .7 + Math.sin(t * 8 + i) * .2; });
+}
 
 /* ===== effecten: deeltjes, ringen, bliksem, getallen, wapen in beeld ===== */
 const FXS = { N: 1600, i: 0, ring: [], beam: [], zones: [], tele: [], vm: null, vmCls: '', sw: { t: 9, k: '' }, flash: 0, nums: 0 };
@@ -3039,6 +3645,8 @@ function fxEvent(ev) {
     case 'ring': ringFx(ev.x, ev.z, ev.r, ev.c, .55); puff(ev.x, .5, ev.z, 14, ev.c || 0xffffff, ev.r * .8, 2, .6, 0); break;
     case 'boom': boomFx(ev.x, ev.y, ev.z, ev.r, ev.c, ev.fire); break;
     case 'kill': { const big = EN[ev.t] && EN[ev.t].big; puff(ev.x, .8, ev.z, big ? 40 : 10, ev.el ? 0xff5030 : 0xc0a080, big ? 5 : 2.2, 3, .6, 8); if (big) VW.shake = Math.max(VW.shake, .25); break; }
+    case 'chest': puff(ev.x, 1, ev.z, 24, ev.k === 'x' ? 0x9ad0ff : ev.k === 'w' ? 0xff9bd8 : 0xffd860, 2.2, 3.5, .9, 0); ringFx(ev.x, ev.z, 2.2, ev.k === 'x' ? 0x9ad0ff : 0xffd860, .6); break;
+    case 'xpick': puff(ev.x, 1, ev.z, 12, 0xbfffdc, 1.4, 2.5, .7, 0); break;
     case 'num': numFx(ev.x, ev.y, ev.z, ev.v, ev.c); break;
     case 'swing': if (ev.id === G.me) vmSwing(ev.a); else { const p = G.players.get(ev.id); if (p) { p.swT = VW.t + .28; p.swAlt = !p.swAlt; } } break;
     case 'rain': zoneFx('rain', ev.x, ev.z, ev.r, ev.dur); ringFx(ev.x, ev.z, ev.r, 0xffe090, .6); break;
@@ -3271,6 +3879,10 @@ function sfx(name, v = 1) {
     case 'boom': hiss(.5, .2 * v, 600); tone(70, .45, 'sine', .22 * v, .4); break;
     case 'kill': tone(1320, .06, 'square', .02 * v); break;
     case 'build': hiss(.08, .14 * v, 1200); tone(180, .08, 'triangle', .12 * v, .7); break;
+    case 'chest': [880, 1175, 1480, 1760].forEach((f, i) => tone(f, .22, 'triangle', .07 * v, 1, i * .07)); break;
+    case 'xpick': tone(990, .12, 'triangle', .07 * v); tone(1480, .18, 'triangle', .06 * v, 1, .08); break;
+    case 'xdone': [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .08 * v, 1, i * .09)); break;
+    case 'glint': tone(2300, .08, 'sine', .018 * v); tone(3100, .12, 'sine', .012 * v, 1, .05); break;
     case 'coin': tone(1320, .09, 'square', .035 * v); tone(1760, .16, 'square', .03 * v, 1, .06); break;
     case 'down': tone(220, .5, 'sawtooth', .1 * v, .5); tone(165, .6, 'sawtooth', .08 * v, .5, .18); break;
     case 'revive': [392, 523, 659].forEach((f, i) => tone(f, .2, 'triangle', .09 * v, 1, i * .09)); break;
@@ -3297,6 +3909,9 @@ function sfxEvent(ev) {
     case 'over': sfx('defeat'); break;
     case 'boom': sfx('boom', vol3d(ev.x, ev.z)); break;
     case 'kill': sfx('kill', vol3d(ev.x, ev.z) * .7); break;
+    case 'chest': sfx('chest', ev.id === G.me ? 1 : vol3d(ev.x, ev.z)); break;
+    case 'xpick': sfx('xpick', vol3d(ev.x, ev.z)); break;
+    case 'xdone': sfx('xdone'); break;
     case 'pdown': sfx('down'); break;
     case 'revive': sfx('revive'); break;
     case 'perk': if (ev.id === G.me) sfx('perk'); break;
@@ -3377,10 +3992,12 @@ function lobbySync() {
 }
 function hostMsg(p, m) {
   switch (m.t) {
-    case 'in': if (G.t - (p.tpT || -9) > .45 && G.t - (p.kick || -9) > .45) { p.x = clamp(+m.x || 0, 0, MAP * TILE); p.y = +m.y || 0; p.z = clamp(+m.z || 0, 0, MAP * TILE); } p.yaw = +m.yaw || 0; p.pitch = +m.pitch || 0; p.blk = !!m.b; if (m.wi !== p.wi) setWeapon(p, m.wi | 0); p.lastIn = G.t; break;
+    case 'in': if (G.t - (p.tpT || -9) > .45 && G.t - (p.kick || -9) > .45) { p.x = clamp(+m.x || 0, -OUTD, MAP * TILE + OUTD); p.y = clamp(+m.y || 0, -2, 40); p.z = clamp(+m.z || 0, -OUTD, MAP * TILE + OUTD); } p.yaw = +m.yaw || 0; p.pitch = +m.pitch || 0; p.blk = !!m.b; if (m.wi !== p.wi) setWeapon(p, m.wi | 0); p.lastIn = G.t; break;
     case 'act': if (['lmb', 'rmb', 'q', 'r', 'f', 'g'].includes(m.a)) { playerAct(p, m.a, { x: p.x + (m.ox || 0), y: m.y, z: p.z + (m.oz || 0), dx: m.dx, dy: m.dy, dz: m.dz, c: m.c }); } break;
     case 'b': { const e = buildOp(p, m); if (e) GM.links.get(p.id).send({ t: 'berr', m: e }); break; }
     case 'rdy': p.ready = !!m.v; break;
+    case 'xa': exploreAct(p, m); break;
+    case 'xr': { const l = GM.links.get(p.id); if (l && G.ex) l.send(exploreFull()); break; }
     case 'perk': pickPerk(p, m.i | 0); break;
     case 'chat': { const t = String(m.m || '').slice(0, 140); broadcast({ t: 'chat', n: p.name, m: t }); uiChat(p.name, t); break; }
     case 'ping': hostPing(p, m); break;
@@ -3396,7 +4013,7 @@ function buildSnap() {
   const en = []; G.enemies.forEach(e => { en.push([e.id, FKEYS.indexOf(e.t), r1(e.x), r1(e.z), r2(e.yaw), Math.max(1, Math.round(e.hp / e.mhp * 100)), (e.el ? 1 : 0) | (G.t - e.atk < .3 ? 2 : 0) | (e.stun > 0 ? 4 : 0) | (e.dots.length ? 8 : 0) | (e.sh > 0 ? 16 : 0) | (isAlly(e) ? 32 : 0) | (isBerserk(e) ? 64 : 0), r1(e.y || 0), e.shMax ? Math.round(e.sh / e.shMax * 100) : 0]); });
   const pr = []; G.proj.forEach(q => { pr.push([q.id, PK.indexOf(q.kind), r1(q.x), r1(q.y), r1(q.z)]); });
   const sh = []; WD.structs.forEach(s => { const hp = Math.round(s.hp); if (s._s !== hp || s._c !== s.ch) { s._s = hp; s._c = s.ch; sh.push([s.id, hp, s.ch || 0]); } });
-  return { t: 's', ph: G.phase, w: G.wave, tm: Math.max(0, Math.round(G.timer * 10) / 10), g: Math.round(G.gold), k: G.kills, sv: G.sv, pe: G.perkEnd ? Math.max(0, Math.round((G.perkEnd - G.t) * 10) / 10) : 0, pl, en, pr, sh, sp: G.spawn ? [G.spawn.i, G.spawn.total] : 0, evt: G.event ? G.event.id : '', evw: G.event ? r2(G.event.wa) : 0, ev: GM.evBuf.splice(0, 80) };
+  return { xv: G.ex ? G.ex.v : 0, bo: exploreBoerSnap(), t: 's', ph: G.phase, w: G.wave, tm: Math.max(0, Math.round(G.timer * 10) / 10), g: Math.round(G.gold), k: G.kills, sv: G.sv, pe: G.perkEnd ? Math.max(0, Math.round((G.perkEnd - G.t) * 10) / 10) : 0, pl, en, pr, sh, sp: G.spawn ? [G.spawn.i, G.spawn.total] : 0, evt: G.event ? G.event.id : '', evw: G.event ? r2(G.event.wa) : 0, ev: GM.evBuf.splice(0, 80) };
 }
 function meBlock(p) {
   const cd = {}; Object.keys(p.cd).forEach(k => { const r = p.cd[k] - G.t; if (r > 0) cd[k] = Math.round(r * 10) / 10; });
@@ -3409,6 +4026,10 @@ function sendSnaps() {
 }
 function applySnap(m) {
   G.phase = m.ph; G.wave = m.w; if (m.w > (G.reached | 0)) G.reached = m.w; G.timer = m.tm; G.gold = m.g; G.kills = m.k; G.perkEnd = m.pe; G.spawnInfo = m.sp; G.t = G.t || 0; if (m.evt !== undefined) { G.event = m.evt ? { id: m.evt, wa: m.evw || 0 } : null; }
+  if (m.xv !== undefined) {
+    if (!G.ex || G.ex.v !== m.xv) { if (performance.now() - (GM.xrAt || 0) > 600) { GM.xrAt = performance.now(); sendHost({ t: 'xr' }); } }
+    if (G.ex && m.bo) { const b = G.ex.np.find(n => n.k === 'boer'); if (b) { b.x = m.bo[0]; b.z = m.bo[1]; } }
+  }
   const seen = new Set();
   m.pl.forEach(a => {
     const id = a[0]; let p = G.players.get(id); if (!p) { p = mkMirror(id); G.players.set(id, p); } seen.add(id);
@@ -3430,7 +4051,9 @@ function clientMsg(m) {
   switch (m.t) {
     case 'welcome': { G.me = m.id; GM.names = m.names || {}; GM.started = m.started; GM.welcomed = true; const me = mkMirror(m.id); me.name = PROF.name; me.weapons = PROF.weapons.slice(); me.wi = 0; G.players.set(m.id, me); } if (m.started) { newRun(); enterGame(); } else uiLobby(); break;
     case 'lobby': GM.lobby = m.pl; GM.names = m.names || GM.names; G.players.forEach(p => { if (GM.names[p.id]) p.name = GM.names[p.id]; }); uiLobby(); break;
-    case 'start': newRun(); enterGame(); break;
+    case 'start': newRun(); G.ex = null; enterGame(); break;
+    case 'x': exploreApply(m); if (typeof uiExplore === 'function') uiExplore(); break;
+    case 'xs': if (typeof uiBubble === 'function') uiBubble(m.n, m.m); break;
     case 'st': WD.structs.clear(); m.list.forEach(a => WD.structs.set(a[0], { id: a[0], t: a[1], x: a[2], z: a[3], rot: a[4], lv: a[5], hp: a[6], mhp: a[7], ch: a[8], mnt: a[9] ? 1 : 0, sp: String(a[10] || '').split('').map(c => SPR[c]).filter(Boolean) })); G.sv = m.sv; wdRebuild(); G.heart = [...WD.structs.values()].find(s => s.t === 'hart') || G.heart; if (GM.sel && !WD.structs.has(GM.sel)) uiSel(null); uiBuildRefresh(); break;
     case 's': applySnap(m); break;
     case 'chat': uiChat(m.n, m.m); break;
@@ -3534,6 +4157,7 @@ function keyDown(e) {
     return;
   }
   if (k === 'KeyT' && !e.ctrlKey && !e.metaKey) { autoToggle(); return; }
+  if (k === 'KeyE' && !e.ctrlKey && !e.metaKey) { talkNearest(); return; }
   if (/^Digit[1-7]$/.test(k)) setWi(+k.slice(5) - 1);
   else if (k === 'KeyQ') doAct('q'); else if (k === 'KeyR') doAct('r'); else if (k === 'KeyF') doAct('f'); else if (k === 'KeyG') doAct('g');
   else if (k === 'Space') e.preventDefault();
@@ -3625,7 +4249,7 @@ function moveLocal(dt) {
   const slowBlk = p.blk ? .5 : 1, sprint = (k.ShiftLeft || jl > .92) && !p.blk && !(GM.lmb && !GM.touch) ? PL.sprint : 1, zoomS = p.zoom ? .6 : 1;
   const wat = !p.air && kindAt(tileOf(p.x), tileOf(p.z)) === 6 ? .5 : 1, sp = PL.walk * (mi.sp || 1) * sprint * slowBlk * zoomS * wat, gr = p.vy === 0;
   p.vx = (p.vx || 0) + (ax * sp - (p.vx || 0)) * Math.min(1, dt * (gr ? 14 : 3)); p.vz = (p.vz || 0) + (az * sp - (p.vz || 0)) * Math.min(1, dt * (gr ? 14 : 3));
-  const [nx, nz] = moveColl(p.x, p.z, p.y, p.vx * dt, p.vz * dt); p.x = clamp(nx, 1, MAP * TILE - 1); p.z = clamp(nz, 1, MAP * TILE - 1);
+  const [nx, nz] = moveColl(p.x, p.z, p.y, p.vx * dt, p.vz * dt); p.x = clamp(nx, 1 - OUTD, MAP * TILE + OUTD - 1); p.z = clamp(nz, 1 - OUTD, MAP * TILE + OUTD - 1);
   const gh = surfH(p.x, p.z);
   if (k.Space && gr && !au) { p.vy = PL.jump; p.air = true; }
   p.vy = (p.vy || 0) - PL.g * dt * (p.air ? 1 : 0); if (!p.air && p.y > gh + .02) p.air = true;
@@ -3710,6 +4334,9 @@ function onEvents(evs) {
     switch (ev.k) {
       case 'wave': { const E = ev.evt ? EVENTS[ev.evt] : null, B = ev.boss && ev.bt && EN[ev.bt] ? EN[ev.bt] : null; if (E) G.event = G.event || { id: ev.evt, wa: ev.wa || 0 }; uiBanner('Wave ' + ev.w, B ? B.n + ' nadert!' : ev.boss ? 'Een baas nadert!' : ev.n + ' vijanden komen eraan', (E ? E.ic + ' ' + E.n + ': ' + E.s : '') + (B && BOSSTIP[ev.bt] ? (E ? ' · ' : '') + BOSSTIP[ev.bt] : '')); } if (G.view === 'build') setView('fp'); GM.charge = 0; if (!GM.locked && document.pointerLockElement == null && !GM.touch) GM.soft = performance.now(); break;
       case 'bmsg': uiToast(ev.m); break;
+      case 'xmsg': if (!ev.pid || ev.pid === G.me) uiToast(ev.m, ev.err ? 'err' : ''); break;
+      case 'chest': if (ev.id === G.me && typeof achEvent === 'function') achEvent({ k: 'chest' }); break;
+      case 'xdone': if (typeof achEvent === 'function') achEvent({ k: 'xdone', q: ev.k }); break;
       case 'tspec': { const q = WD.structs.get(ev.id); if (q && GM.role === 'client') { /* sp volgt met de bouwlijst */ } if (typeof achEvent === 'function') achEvent({ k: 'tspec' }); break; }
       case 'ignite': if (typeof achEvent === 'function') achEvent({ k: 'ignite', n: ev.n | 0 }); break;
       case 'kill': if (typeof achEvent === 'function') achEvent({ k: 'kill', t: ev.t }); break;
@@ -3747,7 +4374,7 @@ function frame(ts) {
   if (GM.inGame && !GM.over) { advanceSim(dt * 1000); controls(dt); GM.hid = false; }
   if (GM.inGame && GM.over && GM.role !== 'client') { advanceSim(dt * 1000); }
   if (VW.ren) renderFrame(dt);
-  if (GM.inGame) { uiHud(dt); updPings(); }
+  if (GM.inGame) { uiHud(dt); updPings(); exploreClient(dt); }
   requestAnimationFrame(frame);
 }
 setInterval(() => { if (document.hidden && GM.inGame && GM.role !== 'client' && !GM.over) { const n = performance.now(); advanceSim(Math.min(2000, n - (GM.bg || n))); GM.bg = n; } else GM.bg = performance.now(); }, 250);
@@ -4138,6 +4765,7 @@ const UIA = {
   again() { GM.role = 'menu'; leaveGame(); audioUnlock(); startSolo(); },
   opts() { uiScreen('opts'); },
   optsave() { OPT.vol = +$('optvol').value; OPT.sound = $('optsnd').checked; OPT.sens = +$('optsens').value; if ($('optafs')) OPT.autofs = $('optafs').checked; OPT.gfx = +$('optgfx').value; saveOpt(); if (VW.ren && VW.q !== OPT.gfx) applyGfx(OPT.gfx); const v = ($('optice').value || '').trim(); try { if (v) { JSON.parse(v); localStorage.setItem('burchtwacht.ice', v); } else localStorage.removeItem('burchtwacht.ice'); } catch (e) { UIS.msg = 'De ICE-instelling is geen geldige JSON en is niet opgeslagen.'; UIS.msgErr = true; } uiScreen(GM.inGame ? null : 'menu'); },
+  xtalk() { talkNearest(); },
   resume() { GM.menuOpen = false; if (!GM.touch) $('cv').requestPointerLock(); },
   fs() { fsToggle(); },
   pausemenu() { GM.menuOpen = false; uiScreen('opts'); },
@@ -4155,7 +4783,7 @@ const UIA = {
 };
 function uiInit() {
   $('scr').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { sfx('click'); if (b.dataset.a !== 'fs') fsAuto(); UIA[b.dataset.a](b.dataset, b); } });
-  ['build', 'perks', 'ready', 'pause'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { e.stopPropagation(); UIA[b.dataset.a](b.dataset, b); } }));
+  ['build', 'perks', 'ready', 'pause', 'xhint'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { e.stopPropagation(); UIA[b.dataset.a](b.dataset, b); } }));
   $('pause').addEventListener('mousedown', e => { if (e.target === $('pause')) $('cv').requestPointerLock(); });
   $('scr').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'testpw') { e.preventDefault(); UIA.testok(); } });
   const ci = $('chatin'); ci.addEventListener('keydown', e => {
@@ -4206,10 +4834,18 @@ function uiWeapons() {
 
 function minimap(dt) {
   UI.miniT -= dt; if (UI.miniT > 0) return; UI.miniT = .1;
-  const cv = $('mini'), c = cv.getContext('2d'), S = cv.width / MAP;
+  const cv = $('mini'), c = cv.getContext('2d'), OT = OUTD / TILE, S = cv.width / (MAP + 2 * OT), W = cv.width;
   if (UI.cacheSv !== G.sv || !UI.cacheCv) {
     UI.cacheSv = G.sv; const o = UI.cacheCv || document.createElement('canvas'); o.width = o.height = cv.width; const oc = o.getContext('2d');
-    oc.fillStyle = '#31451f'; oc.fillRect(0, 0, o.width, o.height); oc.fillStyle = '#3d5726'; oc.fillRect(B0 * S, B0 * S, (B1 - B0) * S, (B1 - B0) * S);
+    oc.fillStyle = '#18220f'; oc.fillRect(0, 0, o.width, o.height); oc.save(); oc.translate(OT * S, OT * S);
+    oc.fillStyle = '#31451f'; oc.fillRect(0, 0, MAP * S, MAP * S);
+    for (let k = 0; k < 4; k++) {   // de begaanbare hoekzakken buiten de kaartrand
+      [[-OUTD, 0, -OUTD, 0], [-OUTD, 0, 0, OUTLANE], [0, OUTLANE, -OUTD, 0]].forEach(r => {
+        const xs = [(k & 1) ? MS - r[0] : r[0], (k & 1) ? MS - r[1] : r[1]].sort((a, b) => a - b), zs = [(k & 2) ? MS - r[2] : r[2], (k & 2) ? MS - r[3] : r[3]].sort((a, b) => a - b);
+        oc.fillStyle = '#2a3d1d'; oc.fillRect(xs[0] / TILE * S, zs[0] / TILE * S, (xs[1] - xs[0]) / TILE * S, (zs[1] - zs[0]) / TILE * S);
+      });
+    }
+    oc.fillStyle = '#3d5726'; oc.fillRect(B0 * S, B0 * S, (B1 - B0) * S, (B1 - B0) * S);
     LANDMARKS.forEach(L => {   // herkenningspunten in de hoeken
       const x = L.tx * S, y = L.tz * S; oc.save(); oc.translate(x, y);
       if (L.id === 'vijver') { oc.fillStyle = '#3f86c0'; oc.beginPath(); oc.ellipse(0, 0, 7, 5, 0, 0, 7); oc.fill(); oc.strokeStyle = '#8cc4e8'; oc.lineWidth = 1; oc.stroke(); }
@@ -4219,12 +4855,23 @@ function minimap(dt) {
       oc.restore();
     });
     WD.structs.forEach(s => { const T = ST[s.t]; oc.fillStyle = s.t === 'hart' ? '#ffd24a' : T.moat ? '#3a78b8' : s.t === 'brug' ? '#a8763a' : T.trap ? '#c8503a' : T.cat === 'Gebouwen' ? '#c89a5a' : T.cat === 'Geschut' ? '#d86a4a' : s.t === 'poort' ? '#8a5a2a' : s.t === 'palissade' ? '#7a5a34' : '#b8b8b0'; oc.fillRect(s.x * S, s.z * S, T.w * S, T.h * S); });
-    UI.cacheCv = o;
+    oc.restore(); UI.cacheCv = o;
   }
   c.drawImage(UI.cacheCv, 0, 0);
-  G.enemies.forEach(e => { c.fillStyle = isAlly(e) ? '#3be8c8' : EN[e.t].boss ? '#ff40ff' : EN[e.t].healer ? '#7be07b' : EN[e.t].sapper ? '#ffe040' : EN[e.t].fly ? '#c8a0ff' : e.el ? '#ff9a30' : '#ff4a3a'; const r = EN[e.t].big ? 2.2 : 1.5; c.fillRect(e.x / TILE * S - r / 2, e.z / TILE * S - r / 2, r, r); });
+  if (GM.fog) {   // mist buiten het bebouwbare vierkant: alleen wat je zelf bezocht hebt is te zien
+    if (UI.fogV !== GM.fogV || UI.fogW !== W || !UI.fogCv) {
+      UI.fogV = GM.fogV; UI.fogW = W; const f = UI.fogCv || (UI.fogCv = document.createElement('canvas')); f.width = f.height = W; const fc = f.getContext('2d'), cs = FOGC / (MS + 2 * OUTD) * W;
+      fc.fillStyle = 'rgba(6,10,4,.9)'; fc.fillRect(0, 0, W, W);
+      for (let j = 0; j < FOGN; j++) for (let i = 0; i < FOGN; i++) { const cx = i * FOGC - FOGO + FOGC / 2, cz = j * FOGC - FOGO + FOGC / 2; if (GM.fog[j * FOGN + i] || !sqOut(cx, cz)) fc.clearRect(i * cs - .3, j * cs - .3, cs + .6, cs + .6); }
+    }
+    c.drawImage(UI.fogCv, 0, 0);
+    if (G.ex) G.ex.np.forEach(n => { if (!fogSeen(n.x, n.z)) return; const x = (n.x + OUTD) / (MS + 2 * OUTD) * W, y = (n.z + OUTD) / (MS + 2 * OUTD) * W, m = npcMark(n); c.fillStyle = m === '!' ? '#ffd24a' : m === '?' ? '#7be07b' : '#e8e0c8'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); c.strokeStyle = '#1a140c'; c.lineWidth = 1; c.stroke(); });
+  }
+  c.save(); c.translate(OT * S, OT * S);
+  G.enemies.forEach(e => { if (EN[e.t].camp && !fogSeen(e.x, e.z)) return; c.fillStyle = isAlly(e) ? '#3be8c8' : EN[e.t].boss ? '#ff40ff' : EN[e.t].healer ? '#7be07b' : EN[e.t].sapper ? '#ffe040' : EN[e.t].fly ? '#c8a0ff' : e.el ? '#ff9a30' : '#ff4a3a'; const r = EN[e.t].big ? 2.2 : 1.5; c.fillRect(e.x / TILE * S - r / 2, e.z / TILE * S - r / 2, r, r); });
   pingMini(c, S);
   G.players.forEach(p => { if (p.left) return; const x = p.x / TILE * S, y = p.z / TILE * S; c.fillStyle = p.id === G.me ? '#ffffff' : p.down ? '#777' : '#6aa8e8'; c.beginPath(); c.arc(x, y, p.id === G.me ? 3 : 2.4, 0, 7); c.fill(); if (p.id === G.me) { c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(p.yaw) * 7, y + Math.cos(p.yaw) * 7); c.stroke(); } });
+  c.restore();
 }
 
 /* waarden van een bouwwerk op een bepaald niveau (zelfde formules als de simulatie), voor het paneel en de upgrade-voorvertoning */
@@ -4328,6 +4975,71 @@ function uiHud(dt) {
   GM.paused = needLock && !soft && GM.role === 'solo';
   // knop in het first-person: terug naar bouwen
   if (fp && build && GM.locked === false) { /* pauzescherm dekt dit af */ }
+}
+
+/* ===== verkennen: scherm en bediening (hint, tekstballon, opdrachtenlijst, ontdekken, minikaartmist) ===== */
+const XU = { t: 0, near: null, bubT: 0, sum: '', trk: '' };
+const FOGN = 68, FOGC = 4, FOGO = OUTD;   // mistraster: cellen van 4 m, van -40 m tot 232 m
+function fogReset() { GM.fog = new Uint8Array(FOGN * FOGN); GM.fogV = 1; }
+function fogReveal(x, z, r) {
+  if (!GM.fog) fogReset();
+  const i0 = Math.max(0, Math.floor((x - r + FOGO) / FOGC)), i1 = Math.min(FOGN - 1, Math.floor((x + r + FOGO) / FOGC)), j0 = Math.max(0, Math.floor((z - r + FOGO) / FOGC)), j1 = Math.min(FOGN - 1, Math.floor((z + r + FOGO) / FOGC));
+  let ch = false;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = i * FOGC - FOGO + FOGC / 2, cz = j * FOGC - FOGO + FOGC / 2; if ((cx - x) * (cx - x) + (cz - z) * (cz - z) <= r * r && !GM.fog[j * FOGN + i]) { GM.fog[j * FOGN + i] = 1; ch = true; } }
+  if (ch) GM.fogV++;
+}
+const fogSeen = (x, z) => { if (!GM.fog) return false; if (!sqOut(x, z)) return true; const i = Math.floor((x + FOGO) / FOGC), j = Math.floor((z + FOGO) / FOGC); return i >= 0 && j >= 0 && i < FOGN && j < FOGN && !!GM.fog[j * FOGN + i]; };
+
+function uiBubble(name, text) {
+  const b = $('xbub'); if (!b) return; b.innerHTML = '<b>' + esc(name) + '</b><span>' + esc(text) + '</span>'; b.classList.add('on');
+  clearTimeout(XU.bubT); XU.bubT = setTimeout(() => b.classList.remove('on'), Math.min(12000, 4500 + text.length * 55));
+}
+function talkNearest() {
+  const p = ME(); if (!p || !G.ex || p.down) return;
+  const n = nearestNpc(p); if (!n) return;
+  if (GM.role === 'client') sendHost({ t: 'xa', a: 'talk', id: n.id }); else exploreAct(p, { a: 'talk', id: n.id });
+}
+function nearestNpc(p) { let b = null, bd = 4.2; if (G.ex) G.ex.np.forEach(n => { const d = dist(p.x, p.z, n.x, n.z); if (d < bd) { bd = d; b = n; } }); return b; }
+function npcMark(n) { const q = G.ex && G.ex.q[n.k]; if (!q) return ''; return q.s === 0 ? '!' : q.s === 1 ? '…' : q.s === 2 ? '?' : ''; }
+function questLines() {
+  const X = G.ex, out = []; if (!X) return out;
+  const q = X.q;
+  const mk = (k, txt) => out.push({ k, t: QUEST_T[k], d: txt });
+  if (q.visser.s === 1 || q.visser.s === 2) mk('visser', q.visser.s === 2 ? 'Breng de netstukken naar Wannes (vijver, noordwesten)' : 'Netstukken ' + q.visser.n + '/' + (q.visser.need || 3) + ' (rond de vijver)');
+  if (q.archeoloog.s === 1 || q.archeoloog.s === 2) mk('archeoloog', q.archeoloog.s === 2 ? 'Breng de fragmenten naar Lieve (ruïne, noordoosten)' : 'Steenfragmenten ' + q.archeoloog.n + '/' + (q.archeoloog.need || 3) + ' (steencirkel, zuidwesten)');
+  if (q.molenaar.s === 1 || q.molenaar.s === 2) mk('molenaar', q.molenaar.s === 2 ? 'Breng de zakken naar Gust (windmolen, zuidoosten)' : 'Graanzakken ' + q.molenaar.n + '/' + (q.molenaar.need || 4) + ' (langs de kaartranden)');
+  if (q.druide.s === 1) mk('druide', 'Blijf ' + Math.max(1, Math.ceil(20 - q.druide.n)) + ' s in de steencirkel terwijl er een wave bezig is');
+  if (q.boer.s === 1) mk('boer', 'Breng Dries naar het kasteelhart voor de wave begint');
+  return out;
+}
+function uiExplore() { XU.trk = ''; XU.sum = ''; XU.t = 0; }
+
+function exploreClient(dt) {
+  XU.t -= dt; if (XU.t > 0) return; XU.t = .2;
+  const p = ME(); if (!p || !PROF) return;
+  if (!GM.fog || GM.fogRun !== GM.run) { fogReset(); GM.fogRun = GM.run; }
+  fogReveal(p.x, p.z, 17);
+  // plekken ontdekken
+  for (let i = 0; i < SPOT_N; i++) {
+    if (PROF.disc[i] === '1') continue; const s = SPOTS[i], r = s.k === 'lm' ? 11 : 7;
+    if (dist(p.x, p.z, s.x, s.z) < r && !p.down) {
+      while (PROF.disc.length <= i) PROF.disc += '0';
+      PROF.disc = PROF.disc.slice(0, i) + '1' + PROF.disc.slice(i + 1); const n = discCount();
+      uiToast('Ontdekt: ' + s.n + ' (' + n + '/' + SPOT_N + ')'); sfx('xpick'); achCheck(); saveProfile(); XU.sum = '';
+    }
+  }
+  if (GM.xTip !== GM.run && G.phase === 'build' && G.wave === 0 && GM.inGame && !GM.over && G.t > 5 && G.view === 'fp') { GM.xTip = GM.run; uiToast('Tip: in de hoeken van de kaart wachten kistjes en bewoners met opdrachten. Verken buiten het bebouwbare vierkant (E = praten).'); }
+  const X = G.ex, hint = $('xhint'), tr = $('xtrack'), sm = $('xsum');
+  // hint bij een NPC
+  const n = X && !p.down && G.view === 'fp' ? nearestNpc(p) : null;
+  if (n) {
+    const q = X.q[n.k], mk = npcMark(n), nm = n.k === 'boer' ? 'Boer Dries' : NPC_DEF[n.k].n, lbl = (GM.touch ? 'Tik' : 'E') + ' · praat met ' + nm + (mk ? ' (' + mk + ')' : '');
+    if (XU.near !== lbl) { XU.near = lbl; hint.textContent = lbl; } hint.style.display = 'block';
+  } else if (XU.near) { XU.near = null; hint.style.display = 'none'; }
+  // opdrachtenlijst (alleen op de computer) en samenvatting in het pauzemenu
+  const ql = questLines(), sig = ql.map(q => q.k + q.d).join('|') + '|' + (X && X.bless ? 'z' : '');
+  if (sig !== XU.trk) { XU.trk = sig; tr.innerHTML = (ql.length || (X && X.bless === G.wave && G.phase === 'wave')) ? '<div class="xt">Opdrachten</div>' + ql.map(q => '<div class="xq"><b>' + esc(q.t) + '</b><span>' + esc(q.d) + '</span></div>').join('') + (X.bless === G.wave && G.phase === 'wave' ? '<div class="xq"><b>Zegen van de stenen</b><span>+10% schade en goud tijdens deze wave</span></div>' : '') : ''; tr.style.display = tr.innerHTML ? 'block' : 'none'; }
+  if (sm) { const s = 'Ontdekt ' + discCount() + '/' + SPOT_N + ' · kistjes geopend ' + ((PROF.xc && PROF.xc.ch) | 0) + ' · quests ' + ((PROF.xc && PROF.xc.q) | 0); if (s !== XU.sum) { XU.sum = s; sm.textContent = s; } }
 }
 
 /* ===== opstarten ===== */
