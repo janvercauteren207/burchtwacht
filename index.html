@@ -249,6 +249,17 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
 .touch #xbub b,.touch #xbub span{font-size:12px}
 
 #dragc{position:absolute;left:50%;top:76px;transform:translateX(-50%);display:none;padding:6px 16px;border-radius:18px;background:rgba(20,24,30,.85);border:1px solid #6a8aa8;font:700 15px/1.2 inherit;text-shadow:0 1px 2px #000;pointer-events:none;z-index:9}
+
+#tstbtn{position:fixed;left:12px;top:12px;z-index:16}
+#tst{position:fixed;right:12px;top:12px;width:340px;max-height:calc(100vh - 24px);overflow:auto;z-index:20;display:none;flex-direction:column;gap:8px;pointer-events:auto}
+#tst.on{display:flex}
+#tst .sec{border-top:1px solid rgba(255,255,255,.12);padding-top:7px}
+#tst .rw{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:5px}
+#tst input[type=number]{width:96px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);color:#f4e8c8;border-radius:6px;padding:4px 6px}
+#tst .tchip{border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:3px 9px;font-size:12px;background:rgba(0,0,0,.3);color:#b8ad90;cursor:pointer}
+#tst .tchip.on{border-color:#e8c050;color:#ffe8a0;background:rgba(232,192,80,.16)}
+#tst h4{margin:8px 0 3px;font-size:12px;color:#d8c890;font-weight:600}
+.sk .tg{display:flex;gap:6px;align-items:center}
 </style>
 </head>
 <body>
@@ -290,8 +301,9 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
     <div id="tmenu"><button id="tPause" class="tb sm">Menu</button><button id="tFs" class="tb sm fsbtn" data-short="1" style="display:none">Scherm</button><button id="tChat" class="tb sm">Chat</button><button id="tAuto" class="tb sm">Auto</button><button id="tPing" class="tb sm">Ping</button><button id="tQm" class="tb sm">Bericht</button><button id="tScore" class="tb sm">Score</button></div>
   </div>
 </div>
+<button id="tstbtn" class="btn sm" data-a="tstopen" style="display:none">Testpaneel (F4)</button><div id="tst" class="card pe"></div>
 <div id="softlock">Klik of druk op een toets om je muis te vangen</div>
-<div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:6px">Klik om verder te spelen</div><div id="xsum" class="small gold" style="margin-bottom:12px"></div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn fsbtn" data-a="fs" style="display:none">Volledig scherm</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
+<div id="pause"><div class="card tc" style="min-width:340px"><h2 class="gold" style="font-size:34px;margin-bottom:6px">Gepauzeerd</h2><div class="dim" style="margin-bottom:6px">Klik om verder te spelen</div><div id="xsum" class="small gold" style="margin-bottom:12px"></div><div class="col"><button class="btn pri" data-a="resume">Verder spelen</button><button class="btn fsbtn" data-a="fs" style="display:none">Volledig scherm</button><button class="btn" data-a="pausemenu">Opties</button><button class="btn" id="tstpb" data-a="tstopen" style="display:none">Testpaneel</button><button class="btn red" data-a="leave">Spel verlaten</button></div></div></div>
 <div id="score" class="card"></div>
 <div id="scr" class="scr"></div>
 <div id="rotmsg"><div class="card tc"><div class="fancy gold" style="font-size:30px">Draai je toestel</div><div class="dim">Burchtwacht speel je het best in liggende stand.</div></div></div>
@@ -319,7 +331,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
 const VERSION = 1;
 const TILE = 3, MAP = 64, B0 = 8, B1 = 56;          // kaart 64x64 tegels van 3 m, bouwzone = tegels 8..55
 const HX = 31, HZ = 31;                                // hart (2x2 tegels, linksboven)
-const MAXLV = 300, XPC = 40;                           // XP om van level L naar L+1 te gaan = XPC * L
+const MAXLV = 500, XPC = 40;                           // XP om van level L naar L+1 te gaan = XPC * L
 const RANKS = ['Leerling', 'Volleerd', 'Meester', 'Veteraan', 'God'];
 const WIDS = ['ridder', 'boog', 'moord', 'tover', 'lans', 'pries', 'zielen', 'necro', 'bijl', 'kruis'];
 /* categorieën: nabij (close range), afstand (long range), magie */
@@ -563,7 +575,7 @@ const RM = [1, 1.4, 1.9, 2.5, 3.2];
 const wStart = w => (w === 0 ? 1 : 50 * w);               // level waarop wapen w (0..5) begint
 const wRankAt = (w, L) => Math.max(0, Math.min(4, Math.floor((L - 50 * w) / 10)));   // rang (0 = leerling .. 4 = god) van wapen w bij level L
 const wUnlockLv = (w, r) => 50 * w + 10 * r + (w === 0 && r === 0 ? 1 : 0);          // level voor skills van rang r (r=5: ultieme skill)
-const slotsAt = L => Math.min(6, 1 + Math.floor(L / 50));
+const slotsAt = L => Math.min(WIDS.length, 1 + Math.floor(L / 50));   // 10 wapens: het tiende bij level 450
 const xpNeed = L => XPC * L;
 function lvOf(xp) { let L = 1; while (L < MAXLV && xp >= xpNeed(L)) { xp -= xpNeed(L); L++; } return { lv: L, rem: L >= MAXLV ? 0 : xp, need: L >= MAXLV ? 1 : xpNeed(L) }; }
 function xpTotal(L) { let s = 0; for (let i = 1; i < L; i++) s += xpNeed(i); return s; }
@@ -1117,7 +1129,7 @@ const avgLevel = () => { let s = 0, n = 0; G.players.forEach(p => { if (!p.left)
 
 /* ---------- start ---------- */
 function resetGame() {
-  G.phase = 'build'; G.wave = 0; G.t = 0; G.gold = WAVE.startGold; G.kills = 0; G.over = null; G.reached = 0; G.sv++;
+  G.hold = 0; G.phase = 'build'; G.wave = 0; G.t = 0; G.gold = WAVE.startGold; G.kills = 0; G.over = null; G.reached = 0; G.sv++;
   G.enemies.clear(); G.proj.clear(); G.zones.length = 0; G.ev.length = 0; G.corp.length = 0; G.spawn = null; G.grp = { gold: 0, wall: 0, gun: 0 }; G.nid = 1000; G.event = null; G.lastEv = ''; G.lostStr = 0;
   WD.structs.clear();
   const heart = mkStruct('hart', HX, HZ, 0); G.heart = heart;
@@ -1371,14 +1383,41 @@ function convert(e, p, dur, mode, ult) {
   e.cv = { m: mode, t: ult ? 1e9 : G.t + dur, o: p.id }; e.tgt = null; e.atg = null; e.ctg = null; e.fuse = 0; e.taunt = 0; e.tp = 0; e.retreat = 0; e.stun = Math.min(e.stun || 0, .3);
   emit('conv', { id: e.id, x: r1(e.x), y: r1(e.y || 0), z: r1(e.z), m: mode, big: EN[e.t].big || EN[e.t].boss ? 1 : 0 });
 }
+/* ---------- testaccount: goud, wave en skills vrij regelen (alleen als de host het proefaccount gebruikt) ---------- */
+function testWave(n, go) {
+  if (G.phase === 'over' || G.phase === 'lobby') return;
+  n = clamp(n | 0, 1, 999);
+  G.enemies.forEach(e => { if (e.cv) emit('cvend', { id: e.id, x: r1(e.x), y: r1(e.y || 0), z: r1(e.z) }); }); G.enemies.clear();
+  G.corp.forEach(c => emit('corpx', { id: c.id })); G.corp.length = 0; G.players.forEach(p => { if (p.dr) endDragon(p, 1); p.spin = null; });
+  if (G.phase === 'wave') exploreWaveEnd();
+  G.proj.clear(); G.zones.length = 0; G.spawn = null; G.event = null; G.lostStr = 0; G.perkEnd = 0;
+  G.wave = n - 1; G.phase = 'build'; G.timer = WAVE.build;
+  G.players.forEach(p => { if (p.left) return; p.ready = false; p.choices = null; p.buffs = []; if (p.down) revive(p, 1); else healP(p, p.mhp); recalc(p); });
+  exploreBuild(); recalcBonus(); G.sv++; emit('tstwave', { w: n, go: go ? 1 : 0 });
+  if (go) startWave();
+}
+function testOp(p, m) {
+  if (!PROF_TEST || !p || !m) return;
+  if (m.op === 'gold') { const v = Math.round(+m.v); if (isFinite(v)) { G.gold = clamp(v, 0, 1e9); G.sv++; } }
+  else if (m.op === 'goldadd') { const v = Math.round(+m.v); if (isFinite(v)) { G.gold = clamp(Math.round(G.gold) + v, 0, 1e9); G.sv++; } }
+  else if (m.op === 'hold') { G.hold = m.v ? 1 : 0; G.sv++; }
+  else if (m.op === 'wave') testWave(+m.n, !!m.go);
+  else if (m.op === 'endwave') { if (G.phase === 'wave') endWave(); }
+  else if (m.op === 'own') {
+    const ids = (Array.isArray(m.ids) ? m.ids : []).slice(0, 500).filter(id => SKBY[id]); if (!ids.length) return;
+    ids.forEach(id => { if (m.on) p.own[id] = 1; else delete p.own[id]; });
+    p.weapons.forEach(w => { p.wst[w] = calcStats(p.own, w); }); recalc(p); G.sv++;
+  }
+}
+
 /* ---------- necromant: lijken, dienaren en de ondode draak ---------- */
-const anyNecro = () => { let f = false; G.players.forEach(p => { if (!p.left && p.weapons[p.wi] === 'necro') f = true; }); return f; };
+const anyNecro = () => { let f = false; G.players.forEach(p => { if (!p.left && p.weapons.includes('necro')) f = true; }); return f; };   // ook als de necromant even een ander wapen vasthoudt
 function corpseAdd(e) {
   if (e.ud || e.camp || !anyNecro()) return;
-  const c = { id: nid(), t: e.t, x: e.x, z: e.z, el: e.el ? 1 : 0, until: G.t + 20 };
+  const c = { id: nid(), t: e.t, x: e.x, z: e.z, el: e.el ? 1 : 0, until: G.t + 30 };
   // vloek van het graf: wie in de zone sterft, staat meteen op voor de vervloeker
   for (const z of G.zones) { if (z.curse && z.end > G.t && dist(z.x, z.z, e.x, e.z) < z.r) { const o = G.players.get(z.own); if (o && !o.left && !o.down && o.weapons[o.wi] === 'necro') { raiseCorpse(o, c, { dur: 8, free: 1 }); return; } } }
-  G.corp.push(c); if (G.corp.length > 60) { const o = G.corp.shift(); emit('corpx', { id: o.id }); }
+  G.corp.push(c); if (G.corp.length > 120) { const o = G.corp.shift(); emit('corpx', { id: o.id }); }
   emit('corp', { id: c.id, x: r1(c.x), z: r1(c.z) });
 }
 function corpseRemove(c) { const i = G.corp.indexOf(c); if (i >= 0) G.corp.splice(i, 1); emit('corpx', { id: c.id }); }
@@ -1888,9 +1927,9 @@ function simTick(dt) {
   G.t += dt;
   if (G.phase === 'over' || G.phase === 'lobby') return;
   if (G.phase === 'build') {
-    G.timer -= dt;
+    if (!G.hold) G.timer -= dt;
     if (G.perkEnd && G.t > G.perkEnd) { G.players.forEach(p => { if (p.choices) pickPerk(p, 0); }); G.perkEnd = 0; }
-    if (G.timer <= 0 || allReady()) startWave();
+    if ((G.timer <= 0 && !G.hold) || allReady()) startWave();
   } else if (G.phase === 'wave') {
     const sp = G.spawn;
     if (sp && !sp.done && G.t >= sp.next && G.enemies.size < 230) {
@@ -3688,6 +3727,22 @@ function groundAt(mx, my) {
   RAY.setFromCamera({ x: mx / VW.size[0] * 2 - 1, y: -(my / VW.size[1]) * 2 + 1 }, VW.cam);
   const p = RAY.ray.intersectPlane(PLANE, V3); return p ? { x: p.x, z: p.z } : null;
 }
+/* welk bouwwerk wijst de muis aan? Loopt langs de kijkstraal en houdt rekening met de hoogte (muur, toren, geschut erop),
+   zodat een klik op de bovenkant of zijkant van een muur niet de grond erachter raakt */
+function pickStructAt(mx, my) {
+  if (!VW.cam || !VW.size) return null;
+  RAY.setFromCamera({ x: mx / VW.size[0] * 2 - 1, y: -(my / VW.size[1]) * 2 + 1 }, VW.cam);
+  const o = RAY.ray.origin, d = RAY.ray.direction; if (d.y > -1e-4) return null;
+  const tMax = o.y / -d.y + .6;
+  for (let t = 0; t <= tMax; t += .25) {
+    const y = o.y + d.y * t; if (y < -.3) break;
+    const tx = Math.floor((o.x + d.x * t) / TILE), tz = Math.floor((o.z + d.z * t) / TILE); if (!inMap(tx, tz)) continue;
+    const k = ti(tx, tz), mid = WD.occ2[k], bid = WD.occ[k];
+    if (mid) { const q = WD.structs.get(mid); if (q) { const y0 = WD.top[k]; if (y <= y0 + (ST[q.t].ht || 1.2) && y >= y0 - .3) return q; } }
+    if (bid) { const q = WD.structs.get(bid); if (q) { const T = ST[q.t], h = T.gate ? 3 : T.stairs ? 1.8 : (T.ht || .4); if (y <= Math.max(h, .4)) return q; } }
+  }
+  const g = groundAt(mx, my); return g ? structTopAt(Math.floor(g.x / TILE), Math.floor(g.z / TILE)) : null;
+}
 function worldToScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(VW.cam); return { x: (v.x + 1) / 2 * VW.size[0], y: (1 - v.y) / 2 * VW.size[1], vis: v.z < 1 && v.z > -1 }; }
 
 /* ===== omgeving: sfeer per hoek, wegen, bordjes, plekjes, dieren en de voorwerpen van het verkennen =====
@@ -4196,11 +4251,31 @@ function vmUpdate(dt, me) {
     if (u < .5) { const s = Math.sin(u / .5 * Math.PI); main.rotation.x = main.userData.br.x + s * .3; main.position.z -= s * .18; main.position.y += s * .06; if (orb) orb.scale.setScalar(1 + s * 1.8); } else if (orb) orb.scale.setScalar(1 + Math.sin(VW.t * 3) * .12);
     if (orb) orbTip(main, orb, 1.0);
   } else if (cls === 'bijl') {
-    const D = .4;
-    if ((k === 'lmb' || k === 'spin') && u < D) {
-      const f = u / D, s = Math.sin(f * Math.PI), sg = FXS.sw.alt ? 1 : -1, br = main.userData.br;
-      main.rotation.set(br.x - s * .9, br.y, br.z + sg * (-1.3 + 2.6 * f), 'YXZ'); main.position.x += sg * (-.25 + .5 * f) - .1; main.position.z -= s * .3;
-      if (off) { off.rotation.z += -sg * (-1.2 + 2.4 * f) * .8; off.position.z -= s * .2; }
+    // hakken: bovenhandse diagonale slag. Linker- en rechterbijl slaan om en om; de andere bijl deint mee. Rondslag (spin) zwaait beide horizontaal.
+    const D = .5; FXS.trail.visible = false;
+    const mix = (A, B, t) => A.map((v, j) => v + (B[j] - v) * t), eo = t => 1 - Math.pow(1 - t, 3), ei = t => t * t * (3 - 2 * t), cl = t => Math.max(0, Math.min(1, t));
+    if (k === 'spin' && u < D) {
+      const f = u / D, s = Math.sin(f * Math.PI), br = main.userData.br;
+      main.rotation.set(br.x - .6, br.y - 1.1 + 2.2 * f, br.z, 'YXZ'); main.position.x += .3 - .6 * f; main.position.z -= s * .3;
+      if (off) { const bo = off.userData.br; off.rotation.set(bo.x - .6, bo.y + 1.1 - 2.2 * f, bo.z, 'YXZ'); off.position.x += -.3 + .6 * f; off.position.z -= s * .3; }
+      if (!FXS.sw.kick && u > .12) { FXS.sw.kick = true; VW.shake = Math.max(VW.shake, .1); }
+    } else if (k === 'lmb' && u < D) {
+      const right = !!FXS.sw.alt || !off, sg = right ? 1 : -1, A = right ? main : off, O = right ? off : main, ba = A.userData.br;
+      const P = { // [pitch, gier, rol, x, y, z] relatief aan de ruststand
+        rest: [0, 0, 0, 0, 0, 0],
+        w: [.8, -.3 * sg, -.3 * sg, .1 * sg, .14, .12],       // omhoog boven de schouder, nog in beeld
+        s: [-1.3, .55 * sg, .4 * sg, -.3 * sg, -.2, -.55],      // snel naar beneden, schuin over het lichaam
+        i: [-1.15, .48 * sg, .34 * sg, -.26 * sg, -.18, -.5]
+      };
+      let q;
+      if (u < .12) q = mix(P.rest, P.w, eo(cl(u / .12)));
+      else if (u < .22) q = mix(P.w, P.s, ei(ei(cl((u - .12) / .1))));
+      else if (u < .28) q = mix(P.s, P.i, eo(cl((u - .22) / .06)));
+      else q = mix(P.i, P.rest, ei(cl((u - .28) / (D - .28))));
+      A.rotation.set(ba.x + q[0], ba.y + q[1], ba.z + q[2], 'YXZ'); A.position.x += q[3]; A.position.y += q[4]; A.position.z += q[5];
+      if (O) { const w = Math.sin(Math.min(1, u / D) * Math.PI); O.position.y += w * .04; O.position.x -= sg * w * .04; O.rotation.x -= w * .14; }
+      if (!FXS.sw.kick && u >= .22) { FXS.sw.kick = true; VW.shake = Math.max(VW.shake, .14); }
+      if (u > .13 && u < .3) { const f = cl((u - .13) / .17), tr = FXS.trail; tr.visible = true; tr.material.opacity = Math.sin(f * Math.PI) * .6; tr.position.set(.89 * sg, -.94, -1.3); tr.rotation.z = right ? 1.55 + (f - .5) * .2 : .12 - (f - .5) * .2; tr.scale.set(1, 1, 1); }
     } else if (k === 'rmb' && u < .35) { const s = Math.sin(u / .35 * Math.PI); main.rotation.x = main.userData.br.x - s * 1.1; main.position.z -= s * .55; main.position.y += s * .12; }
   } else if (cls === 'kruis') {
     if (u < .3) { const s = Math.sin(u / .3 * Math.PI); main.position.z += s * .1; main.rotation.x = main.userData.br.x - s * .14; }
@@ -4479,6 +4554,7 @@ function hostMsg(p, m) {
     case 'xa': exploreAct(p, m); break;
     case 'xr': { const l = GM.links.get(p.id); if (l && G.ex) l.send(exploreFull()); break; }
     case 'perk': pickPerk(p, m.i | 0); break;
+    case 'tst': testOp(p, m); break;
     case 'chat': { const t = String(m.m || '').slice(0, 140); broadcast({ t: 'chat', n: p.name, m: t }); uiChat(p.name, t); break; }
     case 'ping': hostPing(p, m); break;
     case 'leave': p.left = true; break;
@@ -4488,12 +4564,14 @@ const SPL = { boog: 'b', steun: 's', vuur: 'v', elite: 'e' }, SPR = { b: 'boog',
 function structList() { const a = []; WD.structs.forEach(s => a.push([s.id, s.t, s.x, s.z, s.rot, s.lv, Math.round(s.hp), Math.round(s.mhp), s.ch || 0, s.mnt ? 1 : 0, s.sp && s.sp.length ? s.sp.map(k => SPL[k] || '').join('') : ''])); return a; }
 
 /* ---------- snapshots (host -> client) ---------- */
+/* hoogstens 80 gebeurtenissen per pakket; bij een grote achterstand vallen eerst de zwevende schadegetallen weg, zodat lijken en andere belangrijke berichten de client wel bereiken */
+function tstEvBatch() { if (GM.evBuf.length > 240) GM.evBuf = GM.evBuf.filter(ev => ev.k !== 'num'); return GM.evBuf.splice(0, 80); }
 function buildSnap() {
   const pl = []; G.players.forEach(p => { if (p.left) return; pl.push([p.id, r1(p.x), r1(p.y), r1(p.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), p.mhp, (p.down ? 1 : 0) | (p.blk ? 2 : 0) | (p.dr ? 4 : 0), WIDS.indexOf(p.weapons[p.wi]), Math.round(p.revT * 10) / 10, p.lv, p.kills | 0]); });
   const en = []; G.enemies.forEach(e => { en.push([e.id, FKEYS.indexOf(e.t), r1(e.x), r1(e.z), r2(e.yaw), Math.max(1, Math.round(e.hp / e.mhp * 100)), (e.el ? 1 : 0) | (G.t - e.atk < .3 ? 2 : 0) | (e.stun > 0 ? 4 : 0) | (e.dots.length ? 8 : 0) | (e.sh > 0 ? 16 : 0) | (isAlly(e) ? 32 : 0) | (isBerserk(e) ? 64 : 0) | (e.ud ? 128 : 0), r1(e.y || 0), e.shMax ? Math.round(e.sh / e.shMax * 100) : 0]); });
   const pr = []; G.proj.forEach(q => { pr.push([q.id, PK.indexOf(q.kind), r1(q.x), r1(q.y), r1(q.z)]); });
   const sh = []; WD.structs.forEach(s => { const hp = Math.round(s.hp); if (s._s !== hp || s._c !== s.ch) { s._s = hp; s._c = s.ch; sh.push([s.id, hp, s.ch || 0]); } });
-  return { xv: G.ex ? G.ex.v : 0, bo: exploreBoerSnap(), t: 's', ph: G.phase, w: G.wave, tm: Math.max(0, Math.round(G.timer * 10) / 10), g: Math.round(G.gold), k: G.kills, sv: G.sv, pe: G.perkEnd ? Math.max(0, Math.round((G.perkEnd - G.t) * 10) / 10) : 0, pl, en, pr, sh, sp: G.spawn ? [G.spawn.i, G.spawn.total] : 0, evt: G.event ? G.event.id : '', evw: G.event ? r2(G.event.wa) : 0, ev: GM.evBuf.splice(0, 80) };
+  return { xv: G.ex ? G.ex.v : 0, bo: exploreBoerSnap(), t: 's', ph: G.phase, w: G.wave, tm: Math.max(0, Math.round(G.timer * 10) / 10), g: Math.round(G.gold), k: G.kills, sv: G.sv, pe: G.perkEnd ? Math.max(0, Math.round((G.perkEnd - G.t) * 10) / 10) : 0, pl, en, pr, sh, sp: G.spawn ? [G.spawn.i, G.spawn.total] : 0, evt: G.event ? G.event.id : '', evw: G.event ? r2(G.event.wa) : 0, hd: G.hold ? 1 : 0, ev: tstEvBatch() };
 }
 function meBlock(p) {
   const cd = {}; Object.keys(p.cd).forEach(k => { const r = p.cd[k] - G.t; if (r > 0) cd[k] = Math.round(r * 10) / 10; });
@@ -4505,7 +4583,7 @@ function sendSnaps() {
   GM.links.forEach((l, pid) => { const p = G.players.get(pid); if (!p) return; snap.me = meBlock(p); l.send(snap); });
 }
 function applySnap(m) {
-  G.phase = m.ph; G.wave = m.w; if (m.w > (G.reached | 0)) G.reached = m.w; G.timer = m.tm; G.gold = m.g; G.kills = m.k; G.perkEnd = m.pe; G.spawnInfo = m.sp; G.t = G.t || 0; if (m.evt !== undefined) { G.event = m.evt ? { id: m.evt, wa: m.evw || 0 } : null; }
+  G.hold = m.hd | 0; G.phase = m.ph; G.wave = m.w; if (m.w > (G.reached | 0)) G.reached = m.w; G.timer = m.tm; G.gold = m.g; G.kills = m.k; G.perkEnd = m.pe; G.spawnInfo = m.sp; G.t = G.t || 0; if (m.evt !== undefined) { G.event = m.evt ? { id: m.evt, wa: m.evw || 0 } : null; }
   if (m.xv !== undefined) {
     if (!G.ex || G.ex.v !== m.xv) { if (performance.now() - (GM.xrAt || 0) > 600) { GM.xrAt = performance.now(); sendHost({ t: 'xr' }); } }
     if (G.ex && m.bo) { const b = G.ex.np.find(n => n.k === 'boer'); if (b) { b.x = m.bo[0]; b.z = m.bo[1]; } }
@@ -4618,6 +4696,8 @@ function sendInput(force) {
 }
 function keyDown(e) {
   if (!GM.inGame) return; const k = e.code;
+  if (k === 'F4' && PROF_TEST) { tstToggle(); e.preventDefault(); return; }
+  if (TST.open && e.target && e.target.tagName === 'INPUT') return;   // typen in het testpaneel
   if (GM.chatOpen) { if (k === 'Escape') uiChatClose(); return; }
   if (GM.soft && !GM.locked && !GM.touch && G.view === 'fp' && k !== 'Escape' && !G.over) $('cv').requestPointerLock();   // een toets telt als gebaar: muis meteen vangen na de wavestart
   if (k === 'Enter') { uiChatOpen(); e.preventDefault(); return; }
@@ -4639,7 +4719,7 @@ function keyDown(e) {
   }
   if (k === 'KeyT' && !e.ctrlKey && !e.metaKey) { autoToggle(); return; }
   if (k === 'KeyE' && !e.ctrlKey && !e.metaKey) { talkNearest(); return; }
-  if (/^Digit[1-7]$/.test(k)) setWi(+k.slice(5) - 1);
+  if (/^Digit[0-9]$/.test(k)) setWi((+k.slice(5) + 9) % 10);   // 1-9 en 0 voor het tiende wapen
   else if (k === 'KeyQ') doAct('q'); else if (k === 'KeyR') doAct('r'); else if (k === 'KeyF') doAct('f'); else if (k === 'KeyG') doAct('g');
   else if (k === 'Space') e.preventDefault();
 }
@@ -4787,19 +4867,19 @@ function dragTiles(type, a, b) {
 const dragRot = type => (x, z) => ST[type].rt ? (GM.rotSet ? GM.rot & 3 : autoRot(type, x, z)) : 0;
 /* ---------- selecteren, dubbelklikken, muur onder geschut, lang indrukken = verplaatsen ---------- */
 const selStructs = () => { const out = []; if (GM.sels) GM.sels.forEach(i => { const q = WD.structs.get(i); if (q) out.push(q); }); else { const q = GM.sel ? WD.structs.get(GM.sel) : null; if (q) out.push(q); } return out; };
-function pressStart(t, cx, cy) {
-  const top = structTopAt(t.x, t.z), base = structAt(t.x, t.z); GM.press = null; clearTimeout(GM.pressT);
+function pressStart(top, cx, cy) {
+  GM.press = null; clearTimeout(GM.pressT);
   if (!top) { GM.lastClick = null; uiSel(null); return; }
-  const cands = base && base.id !== top.id ? [top, base] : [top], cur = cands.find(q => q.id === GM.sel), hit = cur || top;
-  GM.press = { hit, cands, t, x: cx, y: cy, wasSel: !!cur, moved: false, long: false };
+  const base = top.mnt ? structAt(top.x, top.z) : null, cands = base && base.id !== top.id ? [top, base] : [top], cur = cands.find(q => q.id === GM.sel), hit = cur || top, gt = tileUnder() || { x: top.x, z: top.z };
+  GM.press = { hit, cands, t: gt, x: cx, y: cy, wasSel: !!cur, moved: false, long: false };
   if (!cur) uiSel(hit.id);
   if (!ST[hit.t].fixed) GM.pressT = setTimeout(() => { const pr = GM.press; if (pr && !pr.moved && !GM.mv && G.phase === 'build' && G.view === 'build' && !GM.tool) mvStart(pr.hit, pr.t, pr); }, 480);
 }
-function pressEnd(t) {
+function pressEnd() {
   clearTimeout(GM.pressT); const pr = GM.press; GM.press = null; if (!pr || pr.long || pr.moved) return;
-  const now = performance.now(), lc = GM.lastClick, dbl = lc && now - lc.t < 450 && lc.x === pr.t.x && lc.z === pr.t.z;
+  const now = performance.now(), lc = GM.lastClick, near = lc && !(Math.hypot(lc.x - pr.x, lc.y - pr.y) > 18), dbl = lc && now - lc.t < 650 && near && lc.tp === pr.hit.t;
   if (dbl && !ST[pr.hit.t].fixed) { GM.lastClick = null; const ids = []; WD.structs.forEach(q => { if (q.t === pr.hit.t) ids.push(q.id); }); uiSel(pr.hit.id, ids); uiToast(ids.length + ' × ' + ST[pr.hit.t].n.toLowerCase() + ' geselecteerd.'); return; }
-  GM.lastClick = { t: now, x: pr.t.x, z: pr.t.z };
+  GM.lastClick = { t: now, x: pr.x, y: pr.y, tp: pr.hit.t };
   if (GM.sels) { uiSel(pr.hit.id); return; }   // een klik op één van een groep: terug naar die ene
   if (pr.wasSel && pr.cands.length > 1) { const nx = pr.cands.find(q => q.id !== pr.hit.id); uiSel(nx.id); uiToast(nx.mnt ? 'Geschut geselecteerd.' : 'Muur onder het geschut geselecteerd.'); }
 }
@@ -4815,13 +4895,13 @@ function mvDrop(t) {
 function buildMouse(e, down) {
   if (G.phase !== 'build') return;
   if (e.button === 2) { if (GM.mv) { GM.mv = null; GM.rotMoved = false; return; } GM.rotDrag = down; if (!down && !GM.rotMoved) { GM.tool = null; uiSel(null); uiBuildRefresh(); } GM.rotMoved = false; return; }
-  if (e.button !== 0) return; const t = tileUnder();
+  if (e.button !== 0) return; if (e.clientX !== undefined) { GM.mouseX = e.clientX; GM.mouseY = e.clientY; } const t = tileUnder();
   if (!down && GM.mv) { mvDrop(t); return; }
   if (down) {
     if (GM.tool === 'sloop') { if (t) GM.drag = { a: t, del: 1 }; }
     else if (GM.tool) { if (t) { if (ST[GM.tool].drag) GM.drag = { a: t }; else { const px = t.x - Math.floor(ST[GM.tool].w / 2), pz = t.z - Math.floor(ST[GM.tool].h / 2); buildDo({ op: 'place', t: GM.tool, x: px, z: pz, rot: placeRot(GM.tool, px, pz) }); } } }
-    else if (t) pressStart(t, e.clientX, e.clientY); else uiSel(null);
-  } else if (!GM.tool && GM.press) { pressEnd(t);
+    else pressStart(pickStructAt(GM.mouseX, GM.mouseY), GM.mouseX, GM.mouseY);
+  } else if (!GM.tool && GM.press) { pressEnd();
   } else if (GM.drag && GM.drag.del) {
     const a = GM.drag.a, t2 = t || a; GM.drag = null;
     if (a.x === t2.x && a.z === t2.z) { const s = structTopAt(a.x, a.z); if (s && !ST[s.t].fixed) buildDo({ op: 'sell', id: s.id }); }
@@ -4886,6 +4966,7 @@ function onEvents(evs) {
       case 'kill': if (typeof achEvent === 'function') achEvent({ k: 'kill', t: ev.t }); break;
       case 'wavedone': if (typeof achEvent === 'function') achEvent({ k: 'wavedone', evt: ev.evt, lost: ev.lost }); uiBanner('Wave ' + ev.w + ' overleefd', '+' + nf(ev.bonus) + ' goud in de groepskas'); setView('build'); if (GM.run && !PROF_TEST) { const mi = getMI(); PROF.xp = Math.min(xpTotal(MAXLV), GM.run.xp0 + mi.xp); saveProfile(); } break;
       case 'perk': break;
+      case 'tstwave': uiBanner('Wave ' + ev.w, ev.go ? 'testwave gestart' : 'klaar om te starten (bouwfase)'); if (!ev.go) setView('build'); break;
       case 'pdown': if (ev.id === G.me) uiToast('Je bent gevallen! Een teamgenoot kan je overeind helpen.'); else { const p = G.players.get(ev.id); if (p) uiToast(p.name + ' is gevallen!'); } break;
       case 'revive': if (ev.id === G.me) uiToast('Je staat weer op!'); break;
       case 'tp': if (ev.id === G.me) { const p = ME(); if (p) { p.x = ev.x; p.z = ev.z; p.vx = p.vz = 0; } } break;
@@ -5070,7 +5151,7 @@ function buildTouchDown(e) {
   if (GM.tool && LINETOOL(GM.tool)) { TCH.mode = 'line'; buildMouse({ button: 0 }, true); } else TCH.mode = 'maybe';
   clearTimeout(TCH.lpT);
   if (!GM.tool && TCH.ptrs.size === 1 && !GM.mv) {   // lang indrukken op een bouwwerk: optillen en verplaatsen
-    const t0 = tileUnder(), s0 = t0 ? (GM.sel && WD.structs.get(GM.sel) && structTiles(WD.structs.get(GM.sel)).some(c => c[0] === t0.x && c[1] === t0.z) ? WD.structs.get(GM.sel) : structTopAt(t0.x, t0.z)) : null;
+    const ps = pickStructAt(GM.mouseX, GM.mouseY), sel = GM.sel ? WD.structs.get(GM.sel) : null, t0 = tileUnder() || (ps ? { x: ps.x, z: ps.z } : null), s0 = ps && sel && (ps.id === sel.id || (ps.mnt && ps.x === sel.x && ps.z === sel.z)) ? sel : ps;
     if (s0 && !ST[s0.t].fixed) TCH.lpT = setTimeout(() => { const P = [...TCH.ptrs.values()][0]; if (TCH.mode === 'maybe' && TCH.ptrs.size === 1 && P && P.moved < 12 && G.phase === 'build') { TCH.mode = 'move'; uiSel(s0.id); mvStart(s0, t0, null); } }, 480);
   }
 }
@@ -5216,6 +5297,7 @@ function scrOpts(el) {
     '<button class="btn pri" data-a="optsave">Opslaan en terug</button></div></div>';
 }
 function skillCard(sk, slot, lv) {
+  if (PROF_TEST) { const on = !!PROF.own[sk.id]; return '<div class="sk' + (on ? ' own' : '') + (sk.act ? ' act' : '') + '"><div><b>' + esc(sk.n) + '</b>' + (sk.act ? '<span class="badge">' + sk.act.toUpperCase() + '</span>' : '') + '</div><div class="d">' + esc(sk.d) + '</div><div class="f tg"><span class="' + (on ? 'ok' : 'dim') + '">' + (on ? 'Aan' : 'Uit') + '</span><button class="btn sm' + (on ? '' : ' pri') + '" data-a="tsksh" data-id="' + sk.id + '">' + (on ? 'Zet uit' : 'Zet aan') + '</button></div></div>'; }
   const need = skLv(sk, slot), price = skPrice(sk, slot), own = !!PROF.own[sk.id], lock = lv < need, can = !own && !lock && PROF.gold >= price;
   return '<div class="sk' + (own ? ' own' : lock ? ' lock' : '') + (sk.act ? ' act' : '') + '"><div><b>' + esc(sk.n) + '</b>' + (sk.act ? '<span class="badge">' + sk.act.toUpperCase() + '</span>' : '') + '</div><div class="d">' + esc(sk.d) + '</div><div class="f">' +
     (own ? '<span class="ok">Gekocht</span>' : lock ? '<span class="dim">Vanaf level ' + need + '</span>' : '<span class="gold">' + nf(price) + ' goud</span>') +
@@ -5227,6 +5309,7 @@ function scrShop(el) {
   let html = '<div class="wrap"><div class="row" style="justify-content:space-between"><div class="fancy gold" style="font-size:40px">Skillwinkel</div><div class="row"><div class="chip"><b>' + nf(PROF.gold) + '</b><span>persoonlijk goud</span></div><div class="chip"><b>' + lv + '</b><span>level</span></div><button class="btn" data-a="menu">Terug</button></div></div>';
   if (pend) html += '<div class="card" style="border-color:var(--gold);margin:10px 0"><b class="gold">Je mag een nieuw wapen kiezen.</b> <button class="btn pri sm" data-a="topick">Kies wapen</button></div>';
   html += '<div class="tabs">' + ws.map((w, i) => '<button class="tab' + (i === slot ? ' on' : '') + '" data-a="shopw" data-i="' + i + '">' + icon(w, 18) + ' ' + titleOf(i, w, lv) + '</button>').join('') + '</div>';
+  if (PROF_TEST) html += '<div class="row" style="margin:6px 0"><span class="pill" style="color:#ffd890">Proefaccount: zet skills vrij aan of uit</span><button class="btn sm pri" data-a="tsksha" data-on="1">Alles aan voor dit wapen</button><button class="btn sm" data-a="tsksha" data-on="0">Alles uit voor dit wapen</button></div>';
   html += '<div class="small dim" style="margin-bottom:6px">Skills werken alleen voor het wapen in je hand. Actieve vaardigheden (R, F, G) kun je tijdens het spel gebruiken zodra je ze koopt. ' + owned + ' / ' + list.length + ' gekocht voor dit wapen.</div>';
   for (let r = 0; r <= 5; r++) {
     const g = list.filter(s => s.r === r); if (!g.length) continue;
@@ -5339,13 +5422,24 @@ const UIA = {
   seltop() { const s = GM.sel ? WD.structs.get(GM.sel) : null; if (!s) return; const T = ST[s.t]; for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) { const q = WD.structs.get(WD.occ2[ti(s.x + dx, s.z + dz)]); if (q) { uiSel(q.id); return; } } },
   rep() { if (GM.sel) buildDo({ op: 'rep', id: GM.sel }); },
   sell() { if (GM.sel) { buildDo({ op: 'sell', id: GM.sel }); } },
+  tstopen() { tstToggle(true); }, tstclose() { tstToggle(false); },
+  tstg(d) { if (d.set !== undefined) tstSend({ op: 'gold', v: +d.set }); else tstSend({ op: 'goldadd', v: +d.add }); },
+  tstgi() { tstSend({ op: 'gold', v: +$('tstgi').value || 0 }); },
+  tstwp() { const i = $('tstwi'); i.value = Math.max(1, (+i.value || 1) - 1); }, tstwn() { const i = $('tstwi'); i.value = Math.min(999, (+i.value || 1) + 1); },
+  tstwgo(d) { tstSend({ op: 'wave', n: +$('tstwi').value || 1, go: d.go ? 1 : 0 }); },
+  tstwend() { tstSend({ op: 'endwave' }); },
+  tsthold() { tstSend({ op: 'hold', v: G.hold ? 0 : 1 }); },
+  tstsk(d) { tstOwn([d.id], PROF.own[d.id] ? 0 : 1); },
+  tstska(d) { tstOwn(d.all ? WIDS.flatMap(w => SKILLS[w].map(s => s.id)) : tstSkills().map(s => s.id), +d.on); },
+  tsksh(d) { const y = $('scr').scrollTop; if (PROF.own[d.id]) delete PROF.own[d.id]; else PROF.own[d.id] = 1; uiScreen('shop'); $('scr').scrollTop = y; },
+  tsksha(d) { const y = $('scr').scrollTop, wid = PROF.weapons[UIS.shopW]; (SKILLS[wid] || []).forEach(s => { if (+d.on) PROF.own[s.id] = 1; else delete PROF.own[s.id]; }); uiScreen('shop'); $('scr').scrollTop = y; },
   mvstart() { const s = GM.sel ? WD.structs.get(GM.sel) : null; if (s && !ST[s.t].fixed) mvStart(s, { x: s.x, z: s.z }, null); },
   tofp() { setView('fp'); if (!GM.locked) $('cv').requestPointerLock(); },
   tobuild() { setView('build'); }
 };
 function uiInit() {
   $('scr').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { sfx('click'); if (b.dataset.a !== 'fs') fsAuto(); UIA[b.dataset.a](b.dataset, b); } });
-  ['build', 'perks', 'ready', 'pause', 'xhint'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { e.stopPropagation(); UIA[b.dataset.a](b.dataset, b); } }));
+  ['build', 'perks', 'ready', 'pause', 'xhint', 'tst', 'tstbtn'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && UIA[b.dataset.a]) { e.stopPropagation(); UIA[b.dataset.a](b.dataset, b); } }));
   $('pause').addEventListener('mousedown', e => { if (e.target === $('pause')) $('cv').requestPointerLock(); });
   $('scr').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'testpw') { e.preventDefault(); UIA.testok(); } });
   const ci = $('chatin'); ci.addEventListener('keydown', e => {
@@ -5385,7 +5479,7 @@ function uiWeapons() {
   const p = ME(); if (!p) return; const wb = $('wbar'), ab = $('abar'); const sig = p.weapons.join() + '|' + p.wi;
   if (sig === UI.wsig) return; UI.wsig = sig;
   wb.classList.toggle('many', p.weapons.length > 6);
-  wb.innerHTML = p.weapons.map((w, i) => '<div class="slot' + (i === p.wi ? ' on' : '') + '" data-i="' + i + '" title="' + esc(CLS[w].wn) + '"><span class="k">' + (i + 1) + '</span>' + icon(w, 32, hex6(CLS[w].col)) + '</div>').join('');
+  wb.innerHTML = p.weapons.map((w, i) => '<div class="slot' + (i === p.wi ? ' on' : '') + '" data-i="' + i + '" title="' + esc(CLS[w].wn) + '"><span class="k">' + ((i + 1) % 10) + '</span>' + icon(w, 32, hex6(CLS[w].col)) + '</div>').join('');
   const w = p.weapons[p.wi]; UI.ab = {}; T('tAtk', ATKN[w]); T('tAlt', ALTN[w]); $('tAlt').classList.remove('cdon'); UI.cache.alt = null;
   const ks = ALTCD[w] && !GM.touch ? ['x', 'q', 'r', 'f', 'g'] : ['q', 'r', 'f', 'g']; UI.abk = ks;
   const slot = k => { const x = k === 'x', nm = x ? ALTN[w] : AB[w][k].n, tt = x ? CLS[w].rmb : AB[w][k].n + ': ' + AB[w][k].d; return '<div class="slot' + (x ? ' alt' : '') + '" id="ab' + k + '"' + (x ? '' : ' data-k="' + k + '"') + ' title="' + esc(tt) + '"><span class="k">' + (x ? 'RM' : k.toUpperCase()) + '</span><div class="nm" style="font-size:11.5px;padding:0 3px;margin-top:10px">' + esc(nm) + '</div><div class="cd" style="height:0"></div><div class="cdn"></div></div>'; };
@@ -5481,6 +5575,47 @@ function selPanelMulti(list, prim) {
   h += '<button class="btn sm red" data-a="sellall">' + (GM.confirmSell ? 'Zeker weten? Verkoop alle ' + n + ' (+' + refund + ')' : 'Verkoop alle ' + n + ' (+' + refund + ')') + '</button><button class="btn sm" data-a="selone">Alleen dit ene bouwwerk</button></div>';
   return h;
 }
+/* ---------- testpaneel (alleen proefaccount): goud, wave en skills vrij regelen ---------- */
+const TST = { open: false, sig: '' };
+const tstSkills = () => { const me = ME(); return me ? (SKILLS[me.weapons[me.wi]] || []) : []; };
+function tstSend(m) {
+  if (!PROF_TEST || !GM.inGame) return;
+  if (GM.role === 'client') sendHost(Object.assign({ t: 'tst' }, m)); else testOp(ME(), m);
+  tstRender(true);
+}
+function tstOwn(ids, on) { ids.forEach(id => { if (on) PROF.own[id] = 1; else delete PROF.own[id]; }); tstSend({ op: 'own', ids, on }); }
+function tstToggle(v) {
+  if (!PROF_TEST || !GM.inGame) v = false;
+  TST.open = v === undefined ? !TST.open : !!v; $('tst').classList.toggle('on', TST.open);
+  if (TST.open) { if (document.pointerLockElement) document.exitPointerLock(); tstRender(true); }
+}
+function tstTick() {
+  const on = PROF_TEST && GM.inGame, b = $('tstbtn'), pb = $('tstpb');
+  if (b && (b.style.display !== 'none') !== on) b.style.display = on ? '' : 'none'; if (pb && (pb.style.display !== 'none') !== on) pb.style.display = on ? '' : 'none';
+  if (!on && TST.open) tstToggle(false); else if (TST.open) tstRender(false);
+}
+function tstRender(force) {
+  if (!TST.open) return; const el = $('tst'), me = ME(); if (!el || !me) return;
+  const wid = me.weapons[me.wi], list = SKILLS[wid] || [], nOn = list.filter(s => PROF.own[s.id]).length, nextW = G.phase === 'build' ? G.wave + 1 : G.wave;
+  const sig = [G.phase, G.wave, G.hold ? 1 : 0, wid, list.map(s => PROF.own[s.id] ? 1 : 0).join('')].join('|');
+  if (!force && sig === TST.sig) { const g = $('tstgold'); if (g) g.textContent = nf(Math.round(G.gold)); return; }
+  const keepW = $('tstwi') ? $('tstwi').value : '', keepG = $('tstgi') ? $('tstgi').value : ''; TST.sig = sig;
+  let h = '<div class="row" style="justify-content:space-between"><b class="gold fancy" style="font-size:22px">Testpaneel</b><button class="btn sm" data-a="tstclose">Sluiten (F4)</button></div>' +
+    '<div class="small dim">Alleen in het proefaccount. Als host regel je dit voor het hele team.</div>' +
+    '<div class="sec"><b>Groepskas</b> <span class="gold" id="tstgold">' + nf(Math.round(G.gold)) + '</span><div class="rw">' +
+    [['set', 0, 'Nul'], ['add', -1000, '−1k'], ['add', 1000, '+1k'], ['add', 10000, '+10k'], ['add', 100000, '+100k'], ['add', 1000000, '+1M']].map(a => '<button class="btn sm" data-a="tstg" data-' + a[0] + '="' + a[1] + '">' + a[2] + '</button>').join('') +
+    '</div><div class="rw"><input type="number" id="tstgi" min="0" step="100" value="' + (keepG || Math.round(G.gold)) + '"><button class="btn sm pri" data-a="tstgi">Zet op dit bedrag</button></div></div>' +
+    '<div class="sec"><b>Wave</b> <span class="dim small">nu: ' + (G.phase === 'build' ? 'bouwfase, volgende is wave ' + (G.wave + 1) : G.phase === 'wave' ? 'wave ' + G.wave + ' bezig' : G.phase) + '</span><div class="rw">' +
+    '<button class="btn sm" data-a="tstwp">◀</button><input type="number" id="tstwi" min="1" max="999" value="' + (keepW || nextW) + '"><button class="btn sm" data-a="tstwn">▶</button></div><div class="rw">' +
+    '<button class="btn sm" data-a="tstwgo" data-go="">Naar de bouwfase van deze wave</button><button class="btn sm pri" data-a="tstwgo" data-go="1">Start deze wave nu</button></div><div class="rw">' +
+    (G.phase === 'wave' ? '<button class="btn sm" data-a="tstwend">Rond de lopende wave af</button>' : '') +
+    '<button class="btn sm' + (G.hold ? ' pri' : '') + '" data-a="tsthold">' + (G.hold ? 'Bouwtimer staat stil (klik: laat lopen)' : 'Bouwtimer stilzetten') + '</button></div></div>' +
+    '<div class="sec"><b>Skills · ' + esc(CLS[wid].wn || CLS[wid].n) + '</b> <span class="dim small">' + nOn + ' / ' + list.length + ' aan</span><div class="rw">' +
+    '<button class="btn sm pri" data-a="tstska" data-on="1">Alles aan</button><button class="btn sm" data-a="tstska" data-on="0">Alles uit</button><button class="btn sm" data-a="tstska" data-on="1" data-all="1">Alle wapens aan</button></div>';
+  for (let r = 0; r <= 5; r++) { const g = list.filter(s => s.r === r); if (!g.length) continue; h += '<h4>' + (r < 5 ? RANKS[r] : 'Ultieme vaardigheid') + '</h4><div class="rw">' + g.map(s => '<span class="tchip' + (PROF.own[s.id] ? ' on' : '') + '" data-a="tstsk" data-id="' + s.id + '" title="' + esc(s.d) + '">' + esc(s.n) + (s.act ? ' [' + s.act.toUpperCase() + ']' : '') + '</span>').join('') + '</div>'; }
+  el.innerHTML = h + '</div>';
+}
+
 function uiBuildRefresh() {
   const el = $('build'); if (!el) return; const on = GM.inGame && G.view === 'build' && G.phase === 'build'; el.classList.toggle('on', on); if (!on) return;
   UI.sig = buildSig(); const cats = ['Verdediging', 'Geschut', 'Gebouwen']; let html = '<div class="fancy gold" style="font-size:24px">Bouwen</div>';
@@ -5506,6 +5641,7 @@ function uiBuildRefresh() {
 }
 
 function uiHud(dt) {
+  tstTick();
   if (!$('hud').classList.contains('on')) return; const p = ME(); if (!p) return; const mi = getMI(), build = G.phase === 'build', fp = G.view === 'fp';
   { const ap = $('autopill'); if (ap) ap.classList.toggle('on', !!GM.auto && fp && !G.over); }
   UI.chatT -= dt; if (UI.chatT <= 0) { UI.chatT = 1; const now = performance.now(); [...$('chatlog').children].forEach(c => { if (!GM.chatOpen && now - +c.dataset.t > 14000) c.remove(); }); }
