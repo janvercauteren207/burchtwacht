@@ -1093,7 +1093,7 @@ function canPlace(type, tx, tz, rot, ignoreId) {
     if (T.bridge && !(o && WD.structs.get(o) && WD.structs.get(o).t === 'gracht')) return 'Een ophaalbrug moet over een slotgracht liggen.';
     if (o && o !== ignoreId) {
       const so = WD.structs.get(o);
-      if (T.mount && so && so.t !== undefined && ST[so.t].walk) { if (WD.occ2[ti(x, z)]) return 'Op deze muur staat al geschut.'; continue; }
+      if (T.mount && so && so.t !== undefined && ST[so.t].walk) { if (WD.occ2[ti(x, z)] && WD.occ2[ti(x, z)] !== ignoreId) return 'Op deze muur staat al geschut.'; continue; }
       if (!so || !(REPLACES[type] || []).includes(so.t)) return 'Daar staat al iets.';
       if (WD.occ2[ti(x, z)] && !T.walk) return 'Verkoop eerst het geschut op deze muur.';
     }
@@ -1914,6 +1914,17 @@ function repairAllInfo() {
   let n = 0, cost = 0, min = 1e9; WD.structs.forEach(s => { const T = ST[s.t], miss = 1 - s.hp / s.mhp; if (miss > .001) { const c = Math.ceil((T.cost || 400) * .5 * miss); n++; cost += c; min = Math.min(min, c); } });
   return { n, cost, min };
 }
+/* één bouwwerk een niveau omhoog (zelfde regels voor enkel en meervoudig); geeft een foutmelding of '' */
+function upgradeStruct(s, sp) {
+  const T = ST[s.t]; if (s.lv >= 3) return 'Al op het hoogste niveau.'; if (T.stairs || T.trap || T.moat || T.fixed) return 'Dit kun je niet verbeteren.';
+  const c = Math.round(T.cost * UPM[s.lv]); if (G.gold < c) return 'Te weinig goud in de groepskas.';
+  const opts = s.t === 'toren' ? TSP_AT[s.lv + 1] : null;
+  if (opts && !opts.includes(sp)) return 'Kies eerst een verbetering voor deze toren.';
+  G.gold -= c; const f = s.hp / s.mhp; s.lv++; if (opts) s.sp.push(sp);
+  s.mhp = Math.round(T.hp * HPM[s.lv - 1] * (1 + ((T.cat === 'Verdediging' && !T.stairs) ? G.grp.wall : 0)) * (s.sp && s.sp.includes('steun') ? 1.5 : 1)); s.hp = Math.min(s.mhp, Math.round(s.mhp * Math.max(f, .75))); if (T.trap) s.ch = T.charges;
+  if (opts) emit('tspec', { id: s.id, sp });
+  return '';
+}
 function buildOp(p, m) {
   if (G.phase !== 'build' || p.left) return 'Je kunt alleen bouwen tussen de waves.';
   if (m.op === 'place' || m.op === 'line') {
@@ -1945,18 +1956,36 @@ function buildOp(p, m) {
     if (!n) return 'Daar staat niets om te verkopen.';
     G.gold += tot; wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return '';
   }
+  if (m.op === 'upn' || m.op === 'repn' || m.op === 'sellids') {   // meerdere bouwwerken tegelijk (dubbelklik-selectie)
+    const ids = [...new Set((Array.isArray(m.ids) ? m.ids : []).slice(0, 600).map(v => v | 0))], list = ids.map(i => WD.structs.get(i)).filter(q => q && !ST[q.t].fixed);
+    if (!list.length) return 'Bouwwerken niet gevonden.';
+    if (m.op === 'sellids') {
+      let tot = 0; list.forEach(q => { if (!WD.structs.has(q.id)) return; tot += sellValue(q); structTiles(q).forEach(c => { const g = WD.structs.get(WD.occ2[ti(c[0], c[1])]); if (g && g !== q && !list.includes(g)) { tot += sellValue(g); WD.structs.delete(g.id); } }); WD.structs.delete(q.id); });
+      G.gold += tot; wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return '';
+    }
+    if (m.op === 'repn') {
+      let n = 0, skip = 0; list.map(q => [q, ST[q.t], 1 - q.hp / q.mhp]).filter(a => a[2] > .001).sort((a, b) => b[2] - a[2]).forEach(([q, Tq, miss]) => { const c = Math.ceil((Tq.cost || 400) * .5 * miss); if (G.gold < c) { skip++; return; } G.gold -= c; q.hp = q.mhp; if (Tq.trap) q.ch = Tq.charges; n++; });
+      if (n) G.sv++; return !n ? (skip ? 'Te weinig goud in de groepskas.' : 'Niets om te herstellen.') : skip ? n + ' hersteld; voor ' + skip + ' was er te weinig goud.' : '';
+    }
+    let n = 0, gold = 0, max = 0; list.filter(q => { if (q.lv >= 3 || ST[q.t].stairs || ST[q.t].trap || ST[q.t].moat) { max++; return false; } return true; }).sort((a, b) => ST[a.t].cost * UPM[a.lv] - ST[b.t].cost * UPM[b.lv]).forEach(q => { const e = upgradeStruct(q, m.sp); if (!e) n++; else if (/goud/.test(e)) gold++; else if (/toren/.test(e)) max++; });
+    if (n) { recalcBonus(); G.sv++; }
+    return !n ? (gold ? 'Te weinig goud in de groepskas.' : 'Niets om te verbeteren.') : (gold || max) ? n + ' verbeterd' + (gold ? '; ' + gold + ' overgeslagen (te weinig goud)' : '') + (max ? '; ' + max + ' kunnen niet verder' : '') + '.' : '';
+  }
   const s = WD.structs.get(m.id); if (!s) return 'Bouwwerk niet gevonden.';
   const T = ST[s.t]; if (T.fixed && m.op !== 'rep') return 'Het hart kun je niet verkopen of verbeteren.';
   if (m.op === 'sell') { G.gold += sellValue(s); structTiles(s).forEach(c => { const g = WD.structs.get(WD.occ2[ti(c[0], c[1])]); if (g && g !== s) { G.gold += sellValue(g); WD.structs.delete(g.id); } }); WD.structs.delete(s.id); wdRebuild(); recalcBonus(); buildFlow(); G.sv++; return ''; }
-  if (m.op === 'up') {
-    if (s.lv >= 3) return 'Al op het hoogste niveau.'; if (T.stairs || T.trap || T.moat) return 'Dit kun je niet verbeteren.';
-    const c = Math.round(T.cost * UPM[s.lv]); if (G.gold < c) return 'Te weinig goud in de groepskas.';
-    const opts = s.t === 'toren' ? TSP_AT[s.lv + 1] : null;
-    if (opts && !opts.includes(m.sp)) return 'Kies eerst een verbetering voor deze toren.';
-    G.gold -= c; const f = s.hp / s.mhp; s.lv++; if (opts) s.sp.push(m.sp);
-    s.mhp = Math.round(T.hp * HPM[s.lv - 1] * (1 + ((T.cat === 'Verdediging' && !T.stairs) ? G.grp.wall : 0)) * (s.sp && s.sp.includes('steun') ? 1.5 : 1)); s.hp = Math.min(s.mhp, Math.round(s.mhp * Math.max(f, .75))); if (T.trap) s.ch = T.charges;
-    if (opts) emit('tspec', { id: s.id, sp: m.sp });
-    recalcBonus(); G.sv++; return '';
+  if (m.op === 'up') { const e = upgradeStruct(s, m.sp); if (!e) { recalcBonus(); G.sv++; } return e; }
+  if (m.op === 'move') {
+    if (T.fixed) return 'Het hart kun je niet verplaatsen.';
+    const x = m.x | 0, z = m.z | 0, rot = m.rot === undefined ? (s.rot || 0) : m.rot & 3; if (!isFinite(m.x) || !isFinite(m.z)) return 'Ongeldige plek.';
+    if (x === s.x && z === s.z && rot === (s.rot || 0)) return '';
+    const err = canPlace(s.t, x, z, rot, s.id); if (err) return err;
+    const riders = s.mnt ? [] : [...WD.structs.values()].filter(q => q.mnt && q.id !== s.id && q.x >= s.x && q.x < s.x + T.w && q.z >= s.z && q.z < s.z + T.h);   // geschut op deze muur of toren gaat mee
+    const rep = replaceAt(s.t, x, z).filter(q => q.id !== s.id), refund = rep.reduce((a, q) => a + sellValue(q), 0), dx = x - s.x, dz = z - s.z;
+    if (T.mount) { const o2 = WD.occ2[ti(x, z)]; s.mnt = WD.kind[ti(x, z)] === 2 && (!o2 || o2 === s.id) ? 1 : 0; }
+    rep.forEach(q => WD.structs.delete(q.id)); G.gold += refund;
+    s.x = x; s.z = z; s.rot = rot; riders.forEach(q => { q.x += dx; q.z += dz; });
+    wdRebuild(); recalcBonus(); buildFlow(); G.sv++; emit('built', { n: 1 }); return '';
   }
   if (m.op === 'rep') {
     const miss = 1 - s.hp / s.mhp; if (miss <= 0) return 'Dit bouwwerk is niet beschadigd.';
@@ -3451,6 +3480,13 @@ function setDelMarks(tiles) {   // rode markering van wat gesloopt gaat worden
   tiles.forEach((t, i) => { let m = VW.dpool[i]; if (!m) { m = new THREE.Mesh(VW.delGeo, VW.delMat); VW.scene.add(m); VW.dpool.push(m); } m.visible = true; m.position.set((t[0] + .5) * TILE, 1.8, (t[1] + .5) * TILE); });
   for (let i = tiles.length; i < VW.dpool.length; i++) VW.dpool[i].visible = false;
 }
+function setSelectMany(list) {
+  const P = VW.selPool || (VW.selPool = []); if (!list || !list.length) { VW.selMesh.visible = false; P.forEach(m => m.visible = false); return; }
+  if (list.length === 1) { P.forEach(m => m.visible = false); setSelect(list[0]); return; }
+  VW.selMesh.visible = false;
+  list.forEach((s, i) => { let m = P[i]; if (!m) { m = new THREE.Mesh(VW.selMesh.geometry, VW.selMesh.material); m.rotation.x = -Math.PI / 2; VW.scene.add(m); P[i] = m; } const T = ST[s.t]; m.visible = true; m.scale.set(T.w * TILE * .75, T.w * TILE * .75, 1); m.position.set((s.x + T.w / 2) * TILE, .15 + (s.mnt ? WD.top[ti(s.x, s.z)] : 0), (s.z + T.h / 2) * TILE); });
+  for (let i = list.length; i < P.length; i++) P[i].visible = false;
+}
 function setSelect(s) {
   if (!s) { VW.selMesh.visible = false; return; } const T = ST[s.t];
   VW.selMesh.visible = true; VW.selMesh.scale.set(T.w * TILE * .75, T.w * TILE * .75, 1); VW.selMesh.position.set((s.x + T.w / 2) * TILE, .15 + (s.mnt ? WD.top[ti(s.x, s.z)] : 0), (s.z + T.h / 2) * TILE);
@@ -3657,7 +3693,7 @@ function worldToScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(V
 /* ===== omgeving: sfeer per hoek, wegen, bordjes, plekjes, dieren en de voorwerpen van het verkennen =====
    Alles is decor of tijdelijk (kistjes, NPC's): niets hiervan botst met vijanden, pijlen of bouwwerken, en de eigen sfeer
    begint pas buiten het bebouwbare vierkant (zie biomeW). */
-const DECO = { dyn: new Map(), fauna: [], t: 0, nextGlint: 0, ring: null, ready: false, txt: {}, flies: null, mist: [] };
+const DECO = { dyn: new Map(), fauna: [], herds: [], t: 0, nextGlint: 0, ring: null, ready: false, txt: {}, flies: null, mist: [] };
 const BIO = [
   { n: 'Moeras', tint: [.20, .33, .27] },
   { n: 'Kerkhof', tint: [.40, .43, .38] },
@@ -3801,15 +3837,41 @@ function markSprite(ch, col) {
 const glowTex = () => ctex('glow', 64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 function glowSprite(col, sc) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(sc, sc, 1); return s; }
 
+function deerBody(gb, c, dk, spots) {
+  gb.box(0, 1.0, 0, .55, .52, 1.15, c, .05, true); gb.box(0, .8, .02, .5, .14, .95, 0xe4d4b4, .03, true);   // romp en lichte buik
+  gb.box(0, 1.27, 0, .3, .04, 1.0, dk, 0, true); gb.box(0, .98, -.58, .3, .34, .06, 0xf0e8d8, 0, true);      // rugstreep en witte spiegel
+  gb.box(0, 1.02, .5, .6, .56, .3, c, .05, true);                                                          // brede schouders
+  if (spots) for (let i = 0; i < 9; i++) gb.box(((i * 37) % 5 - 2) * .1, 1.29, ((i * 53) % 9 - 4) * .11, .06, .02, .06, 0xf4ecdc, 0, true);
+}
+function deerHead(gb, c, dk, stag) {   // oorsprong = schouder (hals draait daar); +z = vooruit
+  const nw = stag ? .26 : .2; gb.box(0, .27, .1, nw, .56, .22, c, .04, true); if (stag) gb.box(0, .25, .02, .3, .42, .12, dk, .03, true);   // hals, bij de hertenbok met manen
+  gb.box(0, .6, .36, .22, .25, .4, c, .04, true); gb.box(0, .54, .6, .12, .13, .08, 0xe8dcc0, 0, true); gb.box(0, .58, .65, .07, .05, .03, 0x1a1410, 0, true);   // kop, snuit, neus
+  [-1, 1].forEach(sd => { gb.box(sd * .115, .66, .42, .02, .04, .04, 0x14100c, 0, true); gb.box(sd * .12, .78, .2, .05, .2, .05, c, 0, true); gb.box(sd * .12, .78, .22, .03, .15, .03, 0xd8b898, 0, true); });   // ogen, oren
+  if (stag) [-1, 1].forEach(sd => { const x = sd * .09; gb.box(x, .9, .22, .04, .3, .04, 0xcdb88c, 0, true); gb.box(x * 1.7, 1.16, .2, .04, .26, .04, 0xcdb88c, 0, true); gb.box(x * 2.3, 1.38, .18, .04, .22, .04, 0xcdb88c, 0, true);
+    gb.box(x * 1.4, 1.0, .32, .04, .04, .16, 0xcdb88c, 0, true); gb.box(x * 2.2, 1.22, .1, .04, .04, .14, 0xcdb88c, 0, true); gb.box(x * 3, 1.48, .18, .04, .14, .04, 0xcdb88c, 0, true); });
+}
 const ANI = {
-  deer: gb => { gb.box(0, 1.0, 0, .55, .55, 1.2, 0x9a6a3a, .05, true); gb.box(0, 1.5, .62, .2, .6, .2, 0x9a6a3a, .05, true); gb.box(0, 1.85, .9, .22, .24, .42, 0x9a6a3a, .05, true); gb.box(0, .95, -.64, .16, .2, .1, 0xf0e8d8, 0, true); [[-.17, .55], [.17, .55], [-.17, -.5], [.17, -.5]].forEach(p => gb.box(p[0], .38, p[1], .1, .76, .1, 0x6a4a2c, 0, true)); [[-.1, 0], [.1, 0]].forEach(p => { gb.box(p[0], 2.1, 1.0, .04, .38, .04, 0x8a7a5a, 0, true); gb.box(p[0] * 2, 2.35, 1.0, .04, .2, .04, 0x8a7a5a, 0, true); }); },
+  // hert: romp, kop+hals (draait bij grazen), staart en vier poten (zwaaien) zijn aparte onderdelen
+  deerBodyS: gb => deerBody(gb, 0x8a5a30, 0x5a3a1e, false), deerBodyD: gb => deerBody(gb, 0xa8794a, 0x7a5430, false), deerBodyF: gb => deerBody(gb, 0xb88a58, 0x8a6238, true),
+  deerHeadS: gb => deerHead(gb, 0x8a5a30, 0x4a3018, true), deerHeadD: gb => deerHead(gb, 0xa8794a, 0x5a3c20, false), deerHeadF: gb => deerHead(gb, 0xb88a58, 0x6a4a2a, false),
+  deerLeg: gb => { gb.box(0, -.2, 0, .13, .42, .13, 0x9a6c3e, .03, true); gb.box(0, -.58, 0, .08, .34, .08, 0x5a4028, 0, true); gb.box(0, -.76, .015, .09, .06, .11, 0x1c1610, 0, true); },
+  deerTail: gb => { gb.box(0, -.08, -.03, .1, .2, .07, 0xa8794a, 0, true); gb.box(0, -.16, -.05, .09, .08, .07, 0xf4ecdc, 0, true); },
   rabbit: gb => { gb.box(0, .2, 0, .24, .24, .42, 0xb0a08a, .05, true); gb.box(0, .3, .24, .16, .18, .18, 0xb0a08a, .05, true); gb.box(-.04, .5, .24, .04, .22, .04, 0xb0a08a, 0, true); gb.box(.04, .5, .24, .04, .22, .04, 0xb0a08a, 0, true); gb.box(0, .22, -.24, .1, .1, .1, 0xf0e8d8, 0, true); },
   frog: gb => { gb.box(0, .1, 0, .22, .14, .26, 0x5a8a3a, .05, true); gb.box(-.07, .2, .1, .07, .07, .07, 0xd8e8a0, 0, true); gb.box(.07, .2, .1, .07, .07, .07, 0xd8e8a0, 0, true); },
   bird: gb => { gb.box(0, 0, 0, .16, .12, .4, 0x22222a, 0, true); gb.box(0, 0, .25, .08, .08, .14, 0x22222a, 0, true); gb.box(0, 0, .33, .04, .04, .1, 0xd8a838, 0, true); },
   wing: gb => { gb.box(.3, 0, 0, .6, .02, .26, 0x2a2a32, 0, true); },
   bfly: gb => { gb.box(.1, 0, 0, .2, .01, .16, 0xffffff, 0, true); }
 };
-function aMesh(kind) { const gb = new GB(77 + kind.length); ANI[kind](gb); const g = new THREE.Mesh(gb.geo(), sMats()); g.castShadow = false; return g; }
+const ANIG = {};
+function aMesh(kind) { const g = new THREE.Mesh(ANIG[kind] || (ANIG[kind] = (() => { const gb = new GB(77 + kind.length); ANI[kind](gb); return gb.geo(); })()), sMats()); g.castShadow = false; return g; }
+/* een hert met bewegende onderdelen: kind 'S' = bok met gewei, 'D' = hinde, 'F' = kalfje met vlekjes */
+function mkDeer(k) {
+  const g = new THREE.Group(), body = aMesh('deerBody' + k), head = new THREE.Group(), hm = aMesh('deerHead' + k), tail = new THREE.Group(), tm = aMesh('deerTail'), legs = [];
+  g.rotation.order = 'YXZ'; g.add(body); head.position.set(0, 1.15, .5); head.add(hm); g.add(head); tail.position.set(0, 1.2, -.6); tail.add(tm); g.add(tail);
+  [[-.17, .5], [.17, .5], [-.17, -.5], [.17, -.5]].forEach(p => { const l = new THREE.Group(), lm = aMesh('deerLeg'); l.position.set(p[0], .78, p[1]); l.add(lm); g.add(l); legs.push(l); });
+  if (k === 'F') g.scale.setScalar(.62); else if (k === 'S') g.scale.setScalar(1.08);
+  g.userData.deer = { head, tail, legs }; return g;
+}
 function spawnFauna() {
   const R = seeded(31337), add = (kind, c, n, o) => {
     for (let i = 0; i < n; i++) {
@@ -3823,7 +3885,20 @@ function spawnFauna() {
       }
     }
   };
-  add('deer', 2, 3, { spd: 1.0, flee: 12, rad: 24 }); add('deer', 0, 2, { spd: 1.0, flee: 12, rad: 22 });
+  const okSpot = (c, p) => cornerOf(p[0], p[1]) === c && decoOk(p[0], p[1]) && biomeW(p[0], p[1]) >= .6 && !(outDepth(p[0], p[1]) > 0 && outerH(p[0], p[1]) > 3);
+  const herd = (c, kinds, rad) => {
+    for (let t = 0; t < 120; t++) {
+      const p = cw(c, -20 + R() * 100, -20 + R() * 100); if (!okSpot(c, p)) continue;
+      const H = { mem: [], alarm: 0, fx: p[0], fz: p[1] }; DECO.herds.push(H);
+      kinds.forEach((k, i) => {
+        let q = p; for (let u = 0; u < 25; u++) { const cand = [p[0] + (R() - .5) * 7, p[1] + (R() - .5) * 7]; if (okSpot(c, cand)) { q = cand; break; } }
+        const m = mkDeer(k); m.position.set(q[0], gh(q[0], q[1]), q[1]); VW.scene.add(m); const d = m.userData.deer;
+        const a = { k: 'deer', dk: k, c, m, parts: d, herd: H, lead: i === 0, x: q[0], z: q[1], hx: p[0], hz: p[1], tx: q[0], tz: q[1], t: R() * 3, st: R() < .6 ? 'graze' : 'walk', stT: 1 + R() * 5, yaw: R() * 6.28, hop: 0, ph: R() * 6.28, gp: R() * 6.28, spd: k === 'F' ? 1.25 : 1.05, flee: 13, rad, ox: (R() - .5) * 5, oz: (R() - .5) * 5, hd: .3, fa: (R() - .5) * .7, run: 0 };
+        H.mem.push(a); DECO.fauna.push(a);
+      }); return;
+    }
+  };
+  herd(2, ['S', 'D', 'D', 'F'], 24); herd(0, ['D', 'D', 'F'], 22); herd(3, ['S', 'D'], 20);
   add('rabbit', 2, 4, { spd: 2.4, flee: 8, rad: 20, hopH: .28 }); add('rabbit', 3, 5, { spd: 2.4, flee: 8, rad: 22, hopH: .28 });
   add('frog', 0, 7, { spd: 1.6, flee: 3, rad: 14, hopH: .22 });
   add('bird', 3, 6, { spd: 1, pocket: 1 }); add('bird', 1, 4, { spd: 1, pocket: 1 });
@@ -3895,13 +3970,59 @@ function decoSync() {
   if (X && me && t > DECO.nextGlint) { let bd = 99; X.ch.forEach(c => { if (!c.o || c.o === G.me) bd = Math.min(bd, dist(me.x, me.z, c.x, c.z)); }); if (bd < 9) { sfx('glint', 1 - bd / 9); DECO.nextGlint = t + 2.6; } }
 }
 const fleeFrom = (a, px, pz, r) => Math.hypot(a.x - px, a.z - pz) < r;
+/* stapje zetten in richting ang; probeert zijsprongen als er iets in de weg staat (water, muur, rand van de hoek) */
+function deerStep(a, ang, sp) {
+  for (const o of [0, .6, -.6, 1.2, -1.2]) { const w = ang + o, nx = a.x + Math.sin(w) * sp, nz = a.z + Math.cos(w) * sp; if (decoOk(nx, nz) && cornerOf(nx, nz) === a.c && !(outDepth(nx, nz) > 0 && outerH(nx, nz) > 3.4)) { a.x = nx; a.z = nz; a.yaw = w; return true; } }
+  return false;
+}
+function updDeer(a, dt, t, me) {
+  const P = a.parts, H = a.herd, m = a.m, dist = me ? Math.hypot(me.x - a.x, me.z - a.z) : 999, near = dist < a.flee * 1.9, spook = dist < a.flee;
+  if (spook) { H.alarm = 3.2; H.fx = me.x; H.fz = me.z; }
+  let st = a.st, moved = false, hTarget = .3, tTarget = .15, speed = 0;
+  if (H.alarm > 0 && st !== 'flee') { st = 'flee'; a.stT = 0; }
+  if (st === 'flee') {
+    if (H.alarm <= 0) { st = 'look'; a.stT = 2 + Math.random() * 2; }
+    else {
+      const away = Math.atan2(a.x - H.fx, a.z - H.fz) + a.fa, homeBias = Math.hypot(a.x - a.hx, a.z - a.hz) > a.rad * 1.6 ? angDiff(away, Math.atan2(a.hx - a.x, a.hz - a.z)) * .35 : 0;
+      speed = 5.4 * (a.dk === 'F' ? 1.05 : 1); moved = deerStep(a, away + homeBias, speed * dt); hTarget = .85; tTarget = -1.25;
+    }
+  } else if (st === 'look') {
+    hTarget = .5; a.stT -= dt; if (near && me) a.yaw += angDiff(a.yaw, Math.atan2(me.x - a.x, me.z - a.z)) * Math.min(1, dt * 3); tTarget = .15 + Math.max(0, Math.sin(t * 9 + a.ph)) * .5;
+    if (near) a.stT = Math.max(a.stT, .5); else if (a.stT <= 0) st = Math.random() < .55 ? 'graze' : 'walk', a.stT = 3 + Math.random() * 6;
+  } else {
+    if (near && me) { st = 'look'; a.stT = 1.5 + Math.random() * 2; }
+    else if (st === 'graze') {
+      hTarget = 1.95 + Math.sin(t * 4.2 + a.ph) * .05; a.stT -= dt; if (Math.sin(t * .6 + a.ph * 3) > .96) hTarget = .35;   // af en toe de kop heffen
+      if (!a.lead && a.herd.mem[0].st === 'walk' && Math.hypot(a.x - (H.mem[0].x + a.ox), a.z - (H.mem[0].z + a.oz)) > 3.2) st = 'walk';
+      else if (a.stT <= 0) { if (a.lead || Math.random() < .3) { st = 'walk'; const an = Math.random() * 6.28, d = 3 + Math.random() * 10; a.tx = a.hx + Math.sin(an) * Math.min(d, a.rad); a.tz = a.hz + Math.cos(an) * Math.min(d, a.rad); } else a.stT = 2 + Math.random() * 6; }
+    } else {   // walk
+      if (!a.lead && H.mem[0].st === 'walk') { a.tx = H.mem[0].x + a.ox; a.tz = H.mem[0].z + a.oz; }
+      const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz); hTarget = .6 + Math.sin(a.gp) * .06;
+      if (l > .5) { speed = a.spd * (l > 6 && !a.lead ? 1.7 : 1); moved = deerStep(a, Math.atan2(dx, dz), speed * dt); if (!moved) { st = 'graze'; a.stT = 2; } }
+      else { st = Math.random() < .75 ? 'graze' : 'look'; a.stT = 3 + Math.random() * 7; }
+    }
+  }
+  a.st = st;
+  // pas en sprongen
+  const gal = st === 'flee';
+  if (moved) a.gp += dt * (gal ? 13 : 3.4 + speed * 2.2); a.run += ((moved && gal ? 1 : 0) - a.run) * Math.min(1, dt * 6);
+  const amp = moved ? (gal ? .95 : .45) : 0, sc = a.dk === 'F' ? .62 : a.dk === 'S' ? 1.08 : 1, L = P.legs;
+  const ph = gal ? [0, .35, Math.PI + .2, Math.PI + .5] : [0, Math.PI, Math.PI, 0];
+  for (let i = 0; i < 4; i++) { const target = moved ? Math.sin(a.gp + ph[i]) * amp : 0; L[i].rotation.x += (target - L[i].rotation.x) * Math.min(1, dt * (moved ? 22 : 8)); }
+  a.hop = moved ? (gal ? Math.max(0, Math.sin(a.gp + .8)) * .4 * sc : Math.abs(Math.sin(a.gp)) * .02) : 0;
+  P.head.rotation.x += (hTarget - P.head.rotation.x) * Math.min(1, dt * 5); P.tail.rotation.x += (tTarget - P.tail.rotation.x) * Math.min(1, dt * 8);
+  m.rotation.x = gal && moved ? Math.cos(a.gp + .8) * .1 : 0;
+  m.position.set(a.x, gh(a.x, a.z) + a.hop, a.z); m.rotation.y += angDiff(m.rotation.y, a.yaw) * Math.min(1, dt * (gal ? 9 : 5));
+}
 function updDeco(dt) {
   if (!DECO.ready) return; DECO.t += dt; const t = VW.t, me = ME();
   decoSync();
   const night = Math.max(VW.mood || 0, (VW.evK && VW.evK.nacht) || 0);
   // dieren
+  DECO.herds.forEach(h => { h.alarm = Math.max(0, h.alarm - dt); });
   DECO.fauna.forEach(a => {
     const m = a.m; if (me && Math.hypot(me.x - a.x, me.z - a.z) > 110) { m.visible = false; return; } m.visible = true;
+    if (a.k === 'deer') { updDeer(a, dt, t, me); return; }
     if (a.k === 'bird') { a.ph += dt * a.s; const cx = a.hx, cz = a.hz; a.x = cx + Math.sin(a.ph) * a.r; a.z = cz + Math.cos(a.ph) * a.r; m.position.set(a.x, a.alt + Math.sin(t * 1.3 + a.ph) * .6, a.z); m.rotation.y = Math.atan2(Math.cos(a.ph) * a.s, -Math.sin(a.ph) * a.s); const fl = Math.sin(t * 11 + a.ph * 5) * .6; a.wl.rotation.z = fl; a.wr.rotation.z = -fl; return; }
     if (a.k === 'bfly') { a.ph += dt * 9; a.t -= dt; if (a.t <= 0) { a.t = 1 + Math.random() * 2; a.tx = a.hx + (Math.random() - .5) * 14; a.tz = a.hz + (Math.random() - .5) * 14; } const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz) || 1, nx = a.x + dx / l * 1.4 * dt, nz = a.z + dz / l * 1.4 * dt; if (decoOk(nx, nz) && !(biomeW(nx, nz) < .5)) { a.x = nx; a.z = nz; } else a.t = 0; m.position.set(a.x, gh(a.x, a.z) + 1.0 + Math.sin(a.ph * .3) * .35, a.z); m.rotation.y = Math.atan2(dx, dz); const f = Math.sin(a.ph) * .9; a.wl.rotation.z = f; a.wr.rotation.z = -f; return; }
     a.t -= dt; let run = false;
@@ -4507,8 +4628,9 @@ function keyDown(e) {
   if (k === 'KeyV' && !e.ctrlKey && !e.metaKey) { doPing(e.shiftKey ? 'danger' : ''); return; }
   if (k === 'KeyB' && G.phase === 'build') { setView(G.view === 'build' ? 'fp' : 'build'); return; }
   if (G.view === 'build') {
-    if (k === 'KeyR') { rotNext(); uiBuildRefresh(); } else if (k === 'Escape') { GM.tool = null; uiSel(null); uiBuildRefresh(); }
-    else if (k === 'Delete' || k === 'Backspace') { const hs = GM.hover ? structTopAt(GM.hover.x, GM.hover.z) : null; if (GM.sel) buildDo({ op: 'sell', id: GM.sel }); else if (hs && !ST[hs.t].fixed) buildDo({ op: 'sell', id: hs.id }); }
+    if (k === 'KeyR' && GM.mv) { if (ST[(WD.structs.get(GM.mv.id) || {}).t] && ST[WD.structs.get(GM.mv.id).t].rt) GM.mv.rot = (GM.mv.rot + 1) & 3; } else if (k === 'Escape' && GM.mv) { GM.mv = null; }
+    else if (k === 'KeyR') { rotNext(); uiBuildRefresh(); } else if (k === 'Escape') { GM.tool = null; uiSel(null); uiBuildRefresh(); }
+    else if (k === 'Delete' || k === 'Backspace') { const hs = GM.hover ? structTopAt(GM.hover.x, GM.hover.z) : null; if (GM.sels) uiToast('Gebruik de knop "Verkoop alle" in het paneel.'); else if (GM.sel) buildDo({ op: 'sell', id: GM.sel }); else if (hs && !ST[hs.t].fixed) buildDo({ op: 'sell', id: hs.id }); }
     else if (k === 'KeyH') { if (repairAllInfo().n) buildDo({ op: 'repall' }); }
     else if (k === 'KeyX') { GM.tool = GM.tool === 'sloop' ? null : 'sloop'; uiSel(null); uiBuildRefresh(); }
     else if (k === 'Space') { e.preventDefault(); }
@@ -4539,7 +4661,7 @@ function rmbDown() {
 }
 function mouseMove(e) {
   if (!GM.inGame || (GM.touch && performance.now() - TCH.last < 700)) return; GM.mouseX = e.clientX; GM.mouseY = e.clientY;
-  if (G.view === 'build') { if (GM.rotDrag) { const b = VW.bc; b.yaw -= e.movementX * .006; b.pitch = clamp(b.pitch + e.movementY * .005, .35, 1.5); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) GM.rotMoved = true; } return; }
+  if (G.view === 'build') { if (GM.press && !GM.press.long && Math.hypot(e.clientX - GM.press.x, e.clientY - GM.press.y) > 8) GM.press.moved = true; if (GM.rotDrag) { const b = VW.bc; b.yaw -= e.movementX * .006; b.pitch = clamp(b.pitch + e.movementY * .005, .35, 1.5); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) GM.rotMoved = true; } return; }
   if (GM.locked) {
     // sommige muizen/stuurprogramma's sturen af en toe een enorme foutieve sprong (of vlak na het vergrendelen): negeren
     const dx = e.movementX || 0, dy = e.movementY || 0;
@@ -4663,14 +4785,43 @@ function dragTiles(type, a, b) {
   return out.slice(0, DRAGMAX);
 }
 const dragRot = type => (x, z) => ST[type].rt ? (GM.rotSet ? GM.rot & 3 : autoRot(type, x, z)) : 0;
+/* ---------- selecteren, dubbelklikken, muur onder geschut, lang indrukken = verplaatsen ---------- */
+const selStructs = () => { const out = []; if (GM.sels) GM.sels.forEach(i => { const q = WD.structs.get(i); if (q) out.push(q); }); else { const q = GM.sel ? WD.structs.get(GM.sel) : null; if (q) out.push(q); } return out; };
+function pressStart(t, cx, cy) {
+  const top = structTopAt(t.x, t.z), base = structAt(t.x, t.z); GM.press = null; clearTimeout(GM.pressT);
+  if (!top) { GM.lastClick = null; uiSel(null); return; }
+  const cands = base && base.id !== top.id ? [top, base] : [top], cur = cands.find(q => q.id === GM.sel), hit = cur || top;
+  GM.press = { hit, cands, t, x: cx, y: cy, wasSel: !!cur, moved: false, long: false };
+  if (!cur) uiSel(hit.id);
+  if (!ST[hit.t].fixed) GM.pressT = setTimeout(() => { const pr = GM.press; if (pr && !pr.moved && !GM.mv && G.phase === 'build' && G.view === 'build' && !GM.tool) mvStart(pr.hit, pr.t, pr); }, 480);
+}
+function pressEnd(t) {
+  clearTimeout(GM.pressT); const pr = GM.press; GM.press = null; if (!pr || pr.long || pr.moved) return;
+  const now = performance.now(), lc = GM.lastClick, dbl = lc && now - lc.t < 450 && lc.x === pr.t.x && lc.z === pr.t.z;
+  if (dbl && !ST[pr.hit.t].fixed) { GM.lastClick = null; const ids = []; WD.structs.forEach(q => { if (q.t === pr.hit.t) ids.push(q.id); }); uiSel(pr.hit.id, ids); uiToast(ids.length + ' × ' + ST[pr.hit.t].n.toLowerCase() + ' geselecteerd.'); return; }
+  GM.lastClick = { t: now, x: pr.t.x, z: pr.t.z };
+  if (GM.sels) { uiSel(pr.hit.id); return; }   // een klik op één van een groep: terug naar die ene
+  if (pr.wasSel && pr.cands.length > 1) { const nx = pr.cands.find(q => q.id !== pr.hit.id); uiSel(nx.id); uiToast(nx.mnt ? 'Geschut geselecteerd.' : 'Muur onder het geschut geselecteerd.'); }
+}
+function mvStart(s, t, pr) {
+  if (pr) pr.long = true; GM.mv = { id: s.id, ox: t.x - s.x, oz: t.z - s.z, rot: s.rot || 0 }; if (pr) { pr.moved = true; } uiSel(s.id);
+  uiToast('Sleep naar de nieuwe plek en laat los' + (ST[s.t].rt ? ' · R draait' : '') + ' · Esc annuleert.'); try { if (navigator.vibrate) navigator.vibrate(25); } catch (x) { /* negeren */ }
+}
+function mvDrop(t) {
+  const mv = GM.mv; GM.mv = null; GM.press = null; clearTimeout(GM.pressT); if (!mv) return; const s = WD.structs.get(mv.id); if (!s || !t) return;
+  const tx = t.x - mv.ox, tz = t.z - mv.oz; if (tx === s.x && tz === s.z && mv.rot === (s.rot || 0)) return;
+  buildDo({ op: 'move', id: s.id, x: tx, z: tz, rot: mv.rot });
+}
 function buildMouse(e, down) {
   if (G.phase !== 'build') return;
-  if (e.button === 2) { GM.rotDrag = down; if (!down && !GM.rotMoved) { GM.tool = null; uiSel(null); uiBuildRefresh(); } GM.rotMoved = false; return; }
+  if (e.button === 2) { if (GM.mv) { GM.mv = null; GM.rotMoved = false; return; } GM.rotDrag = down; if (!down && !GM.rotMoved) { GM.tool = null; uiSel(null); uiBuildRefresh(); } GM.rotMoved = false; return; }
   if (e.button !== 0) return; const t = tileUnder();
+  if (!down && GM.mv) { mvDrop(t); return; }
   if (down) {
     if (GM.tool === 'sloop') { if (t) GM.drag = { a: t, del: 1 }; }
     else if (GM.tool) { if (t) { if (ST[GM.tool].drag) GM.drag = { a: t }; else { const px = t.x - Math.floor(ST[GM.tool].w / 2), pz = t.z - Math.floor(ST[GM.tool].h / 2); buildDo({ op: 'place', t: GM.tool, x: px, z: pz, rot: placeRot(GM.tool, px, pz) }); } } }
-    else if (t) { const s = structTopAt(t.x, t.z); uiSel(s ? s.id : null); }
+    else if (t) pressStart(t, e.clientX, e.clientY); else uiSel(null);
+  } else if (!GM.tool && GM.press) { pressEnd(t);
   } else if (GM.drag && GM.drag.del) {
     const a = GM.drag.a, t2 = t || a; GM.drag = null;
     if (a.x === t2.x && a.z === t2.z) { const s = structTopAt(a.x, a.z); if (s && !ST[s.t].fixed) buildDo({ op: 'sell', id: s.id }); }
@@ -4701,6 +4852,10 @@ function buildControls(dt) {
   if (k.KeyQ) b.yaw += dt * 1.6; if (k.KeyE) b.yaw -= dt * 1.6;
   b.tx = clamp(b.tx + mx * sp, B0 * TILE, B1 * TILE); b.tz = clamp(b.tz + mz * sp, B0 * TILE, B1 * TILE);
   const t = tileUnder(); GM.hover = t;
+  if (GM.mv) {
+    const ms = WD.structs.get(GM.mv.id); if (!ms || G.phase !== 'build') GM.mv = null;
+    else { setDelMarks(null); setGhosts(null); dragInfo(null); if (t) { const tx = t.x - GM.mv.ox, tz = t.z - GM.mv.oz, err = canPlace(ms.t, tx, tz, GM.mv.rot, ms.id); GM.mv.err = err; setGhost(ms.t, tx, tz, GM.mv.rot, !err, mountY(ms.t, tx, tz)); } else setGhost(null); setSelectMany(selStructs()); return; }
+  }
   if (GM.tool === 'sloop' && G.phase === 'build') {
     setGhost(null); setGhosts(null);
     if (GM.drag && GM.drag.del) { const a = GM.drag.a, b2 = t || a, x0 = Math.min(a.x, b2.x), x1 = Math.max(a.x, b2.x), z0 = Math.min(a.z, b2.z), z1 = Math.max(a.z, b2.z), out = [];
@@ -4712,7 +4867,7 @@ function buildControls(dt) {
     if (GM.drag) { const tl = dragTiles(GM.tool, GM.drag.a, t); setGhosts(GM.tool, tl, dragRot(GM.tool)); dragInfo(tl); }
     else { const gr = T.rt ? placeRot(GM.tool, tx, tz) : 0, err = canPlace(GM.tool, tx, tz, gr), rf = err ? 0 : replaceAt(GM.tool, tx, tz).reduce((a, q) => a + sellValue(q), 0); setGhost(GM.tool, tx, tz, gr, !err && G.gold + rf >= T.cost, mountY(GM.tool, tx, tz)); }
   } else { setGhost(null); setGhosts(null); setDelMarks(null); dragInfo(null); }
-  const s = GM.sel ? WD.structs.get(GM.sel) : null; setSelect(s);
+  setSelectMany(selStructs());
 }
 
 /* ---------- gebeurtenissen ---------- */
@@ -4743,7 +4898,7 @@ function onEvents(evs) {
 /* ---------- hoofdlus ---------- */
 function enterGame() {
   GM.inGame = true; GM.over = false; uiScreen(null); uiHudShow(true); G.view = 'build'; VW.bc.tx = HX * TILE + 3; VW.bc.tz = (HZ + 2) * TILE; VW.bc.dist = 62; VW.bc.pitch = 1.0; VW.bc.yaw = 0;
-  GM.tool = null; GM.sel = null; GM.lock = {}; if (GM.auto) autoToggle(false); uiBuildRefresh(); uiWeapons(); VW.castleKey = ''; FXS.vmCls = '';
+  GM.tool = null; GM.sel = null; GM.sels = null; GM.mv = null; GM.press = null; GM.lock = {}; if (GM.auto) autoToggle(false); uiBuildRefresh(); uiWeapons(); VW.castleKey = ''; FXS.vmCls = '';
   if (GM.role !== 'client') { wdRebuild(); }
 }
 function advanceSim(ms) {
@@ -4908,11 +5063,16 @@ const LINETOOL = t => t === 'sloop' || !!(ST[t] && ST[t].drag);
 function buildTouchDown(e) {
   GM.mouseX = e.clientX; GM.mouseY = e.clientY;
   if (TCH.ptrs.size === 2) {
-    const [a, b] = [...TCH.ptrs.values()]; TCH.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; TCH.mode = 'pinch';
+    clearTimeout(TCH.lpT); if (GM.mv) GM.mv = null; const [a, b] = [...TCH.ptrs.values()]; TCH.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; TCH.mode = 'pinch';
     if (GM.drag) GM.drag = null; setGhosts(null); return;
   }
   if (TCH.ptrs.size > 2) return;
   if (GM.tool && LINETOOL(GM.tool)) { TCH.mode = 'line'; buildMouse({ button: 0 }, true); } else TCH.mode = 'maybe';
+  clearTimeout(TCH.lpT);
+  if (!GM.tool && TCH.ptrs.size === 1 && !GM.mv) {   // lang indrukken op een bouwwerk: optillen en verplaatsen
+    const t0 = tileUnder(), s0 = t0 ? (GM.sel && WD.structs.get(GM.sel) && structTiles(WD.structs.get(GM.sel)).some(c => c[0] === t0.x && c[1] === t0.z) ? WD.structs.get(GM.sel) : structTopAt(t0.x, t0.z)) : null;
+    if (s0 && !ST[s0.t].fixed) TCH.lpT = setTimeout(() => { const P = [...TCH.ptrs.values()][0]; if (TCH.mode === 'maybe' && TCH.ptrs.size === 1 && P && P.moved < 12 && G.phase === 'build') { TCH.mode = 'move'; uiSel(s0.id); mvStart(s0, t0, null); } }, 480);
+  }
 }
 function buildTouchMove(e, P, dx, dy) {
   GM.mouseX = e.clientX; GM.mouseY = e.clientY; const b = VW.bc;
@@ -4920,14 +5080,16 @@ function buildTouchMove(e, P, dx, dy) {
     const [p1, p2] = [...TCH.ptrs.values()], d = Math.hypot(p1.x - p2.x, p1.y - p2.y), ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
     b.dist = clamp(b.dist * TCH.pinch.d / Math.max(24, d), 14, 130); b.yaw -= angDiff(TCH.pinch.a, ang); TCH.pinch.d = Math.max(24, d); TCH.pinch.a = ang; return;
   }
-  if (TCH.mode === 'maybe' && P.moved > 12) TCH.mode = 'pan';
+  if (TCH.mode === 'maybe' && P.moved > 12) { TCH.mode = 'pan'; clearTimeout(TCH.lpT); }
+  if (TCH.mode === 'move') return;
   if (TCH.mode === 'pan') {
     const s = b.dist * .0016, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     b.tx = clamp(b.tx + (sy * dy + cy * dx) * s, B0 * TILE, B1 * TILE); b.tz = clamp(b.tz + (cy * dy - sy * dx) * s, B0 * TILE, B1 * TILE);
   }
 }
 function buildTouchUp(e, P) {
-  GM.mouseX = e.clientX; GM.mouseY = e.clientY;
+  GM.mouseX = e.clientX; GM.mouseY = e.clientY; clearTimeout(TCH.lpT);
+  if (TCH.mode === 'move') { mvDrop(tileUnder()); TCH.mode = null; return; }
   if (TCH.mode === 'line') { buildMouse({ button: 0 }, false); TCH.mode = null; return; }
   if (TCH.mode === 'maybe' && P.moved < 12 && TCH.ptrs.size === 1) { buildMouse({ button: 0 }, true); buildMouse({ button: 0 }, false); }
 }
@@ -5169,8 +5331,15 @@ const UIA = {
   repall() { buildDo({ op: 'repall' }); },
   sloop() { GM.tool = GM.tool === 'sloop' ? null : 'sloop'; uiSel(null); uiBuildRefresh(); },
   up(d) { if (GM.sel) buildDo({ op: 'up', id: GM.sel, sp: d && d.sp || '' }); },
+  upall(d) { const l = selStructs().filter(q => !d.lv || q.lv + 1 === +d.lv); if (l.length) buildDo({ op: 'upn', ids: l.map(q => q.id), sp: d && d.sp || '' }); },
+  repsel() { const l = selStructs(); if (l.length) buildDo({ op: 'repn', ids: l.map(q => q.id) }); },
+  sellall() { if (!GM.confirmSell) { GM.confirmSell = true; uiBuildRefresh(); return; } const l = selStructs(); GM.confirmSell = false; if (l.length) { buildDo({ op: 'sellids', ids: l.map(q => q.id) }); uiSel(null); } },
+  selone() { if (GM.sel) uiSel(GM.sel); },
+  selbase() { const s = GM.sel ? WD.structs.get(GM.sel) : null; if (s && s.mnt) { const b = structAt(s.x, s.z); if (b) uiSel(b.id); } },
+  seltop() { const s = GM.sel ? WD.structs.get(GM.sel) : null; if (!s) return; const T = ST[s.t]; for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) { const q = WD.structs.get(WD.occ2[ti(s.x + dx, s.z + dz)]); if (q) { uiSel(q.id); return; } } },
   rep() { if (GM.sel) buildDo({ op: 'rep', id: GM.sel }); },
   sell() { if (GM.sel) { buildDo({ op: 'sell', id: GM.sel }); } },
+  mvstart() { const s = GM.sel ? WD.structs.get(GM.sel) : null; if (s && !ST[s.t].fixed) mvStart(s, { x: s.x, z: s.z }, null); },
   tofp() { setView('fp'); if (!GM.locked) $('cv').requestPointerLock(); },
   tobuild() { setView('build'); }
 };
@@ -5209,7 +5378,7 @@ function scoreRender() {
   arr.forEach(p => { const w = p.weapons[p.wi], t = p.id === G.me ? titleOf(p.wi, w, lvOf(GM.run ? GM.run.xp0 + getMI().xp : 0).lv) : CLS[w].n; rows += '<tr><td>' + icon(w, 20, hex6(CLS[w].col)) + '</td><td>' + esc(p.name) + (p.id === G.me ? ' (jij)' : '') + '</td><td>' + esc(t) + '</td><td>' + nf(p.kills | 0) + '</td><td>' + (p.down ? '<span class="err">gevallen</span>' : Math.ceil(p.hp) + ' / ' + p.mhp) + '</td></tr>'; });
   $('score').innerHTML = '<h2 class="gold" style="margin-bottom:8px">Scorebord</h2><table><tr><th></th><th>Speler</th><th>Titel</th><th>Verslagen</th><th>Levens</th></tr>' + rows + '</table>' + (GM.touch ? '<div class="small dim" style="margin-top:6px">Tik om te sluiten</div>' : '');
 }
-function uiSel(id) { GM.sel = id; if (!id) setSelect(null); uiBuildRefresh(); }
+function uiSel(id, ids) { GM.sel = id; GM.sels = id && ids && ids.length > 1 ? new Set(ids) : null; GM.confirmSell = false; if (!id) setSelectMany(null); uiBuildRefresh(); }
 
 const ALTCD = { moord: 4, tover: 3, lans: 3, pries: 8, zielen: 6, necro: 2.4, bijl: 4, kruis: 4 };  // tweede aanvallen met een cooldown (seconden)
 function uiWeapons() {
@@ -5295,27 +5464,44 @@ function structDiff(s, lv, spx) {   // wat verandert er bij de upgrade
 }
 function buildSig() {
   let m = ''; ST_ORDER.forEach(t => { m += G.gold >= ST[t].cost ? 1 : 0; }); const s = GM.sel ? WD.structs.get(GM.sel) : null;
-  return [G.view, G.phase, GM.tool, GM.sel, GM.rot, GM.rotSet, repairAllInfo().cost, s ? s.lv + ':' + Math.round(s.hp / 10) + ':' + (s.sp || []).join('') : '', m, Math.floor(G.gold)].join('|');
+  return [G.view, G.phase, GM.tool, GM.sel, GM.rot, GM.rotSet, repairAllInfo().cost, s ? s.lv + ':' + Math.round(s.hp / 10) + ':' + (s.sp || []).join('') : '', m, Math.floor(G.gold), GM.sels ? selStructs().map(q => q.lv + ':' + Math.round(q.hp / 20)).join('') : '', GM.confirmSell ? 1 : 0, GM.mv ? 1 : 0].join('|');
+}
+const cntRiders = s => { const T = ST[s.t]; let n = 0; for (let dz = 0; dz < T.h; dz++) for (let dx = 0; dx < T.w; dx++) if (WD.occ2[ti(s.x + dx, s.z + dz)]) n++; return n; };
+/* paneel voor meerdere gelijke bouwwerken (dubbelklik) */
+function selPanelMulti(list, prim) {
+  const T_ = ST[prim.t], n = list.length, lvs = list.map(q => q.lv), lo = Math.min(...lvs), hi = Math.max(...lvs), canUp = list.filter(q => q.lv < 3 && !T_.stairs && !T_.trap && !T_.moat);
+  const upc = q => Math.round(T_.cost * UPM[q.lv]), tot = canUp.reduce((a, q) => a + upc(q), 0), cheap = canUp.length ? Math.min(...canUp.map(upc)) : 0;
+  const dmg = list.filter(q => q.hp < q.mhp - .5), repTot = dmg.reduce((a, q) => a + Math.ceil((T_.cost || 400) * .5 * (1 - q.hp / q.mhp)), 0), refund = list.reduce((a, q) => a + sellValue(q), 0);
+  let h = '<div class="card col small" style="padding:9px"><div class="row" style="justify-content:space-between"><b>' + n + ' × ' + T_.n + '</b><span class="pill">niveau ' + (lo === hi ? lo : lo + '–' + hi) + '</span></div><div class="dim">Alles van dit soort is geselecteerd. Je verbetert, herstelt of verkoopt ze in één keer.</div>';
+  if (canUp.length && T_.cat !== 'Gebouwen' && prim.t === 'toren') {
+    [...new Set(canUp.map(q => q.lv + 1))].sort().forEach(L => { const g = canUp.filter(q => q.lv + 1 === L), c = g.reduce((a, q) => a + upc(q), 0); h += '<div class="small dim">' + g.length + ' torens → niveau ' + L + ' (' + c + ' goud). Kies een verbetering:</div>' + (TSP_AT[L] || []).map(k => '<button class="btn sm' + (G.gold >= cheap ? ' pri' : '') + '" style="text-align:left" data-a="upall" data-lv="' + L + '" data-sp="' + k + '"' + (G.gold >= cheap ? '' : ' disabled') + '><b>' + TSP[k].n + '</b></button>').join(''); });
+  } else if (canUp.length) h += '<button class="btn sm' + (G.gold >= tot ? ' pri' : '') + '" data-a="upall"' + (G.gold >= cheap ? '' : ' disabled') + '>Verbeter alle ' + canUp.length + ' een niveau (' + tot + ' goud)' + (G.gold < tot && G.gold >= cheap ? '<div class="small" style="font-weight:400">Met je goud lukken er niet allemaal; de goedkoopste eerst.</div>' : '') + '</button>';
+  else h += '<div class="small dim">Alle hebben al het hoogste niveau (of kunnen niet verbeterd worden).</div>';
+  if (dmg.length) h += '<button class="btn sm" data-a="repsel"' + (G.gold >= Math.ceil(repTot / dmg.length) ? '' : ' disabled') + '>Herstel ' + dmg.length + ' beschadigde (' + repTot + ')</button>';
+  h += '<button class="btn sm red" data-a="sellall">' + (GM.confirmSell ? 'Zeker weten? Verkoop alle ' + n + ' (+' + refund + ')' : 'Verkoop alle ' + n + ' (+' + refund + ')') + '</button><button class="btn sm" data-a="selone">Alleen dit ene bouwwerk</button></div>';
+  return h;
 }
 function uiBuildRefresh() {
   const el = $('build'); if (!el) return; const on = GM.inGame && G.view === 'build' && G.phase === 'build'; el.classList.toggle('on', on); if (!on) return;
   UI.sig = buildSig(); const cats = ['Verdediging', 'Geschut', 'Gebouwen']; let html = '<div class="fancy gold" style="font-size:24px">Bouwen</div>';
   if (GM.tool === 'sloop') html += '<div class="card col small" style="padding:9px;border-color:#a33"><b style="color:#ff8a7a">Slopen</b><div class="dim">Tik of klik op een bouwwerk om het meteen te verkopen. Sleep over een gebied om alles daarin te verkopen. Je krijgt 60% van de waarde terug.</div><button class="btn sm" data-a="sloop">Klaar met slopen (X)</button></div>';
   else if (GM.tool) { const T_ = ST[GM.tool]; html += '<div class="card col small" style="padding:9px"><b>' + T_.n + '</b><div class="dim">' + esc(T_.d) + '</div>' + (T_.rt ? '<div>' + (T_.stairs || T_.bridge || T_.gate ? 'Richting' : 'Voorkant') + ': <b class="gold" style="font-size:20px">' + (GM.rotSet || !(T_.stairs || T_.gate || T_.bridge) ? ['↑', '←', '↓', '→'][GM.rot] : 'auto') + '</b> <button class="btn sm" data-a="rot">Draai (R)</button></div>' : '') + '<div class="dim">' + (T_.w > 1 ? 'Neemt ' + T_.w + '×' + T_.h + ' tegels in. ' : '') + (T_.drag === 'area' ? 'Klik en sleep om een heel vlak in één keer te bouwen.' : T_.drag === 'line' ? 'Klik en sleep om een rij te bouwen.' : 'Klik om te plaatsen.') + (T_.drag ? ' Een tik plaatst er één.' : '') + ' Esc stopt.</div>' + '</div>'; }
-  const s = GM.sel ? WD.structs.get(GM.sel) : null;
-  if (s) {
+  const s = GM.sel ? WD.structs.get(GM.sel) : null, multi = GM.sels ? selStructs() : null;
+  if (s && multi && multi.length > 1) html += selPanelMulti(multi, s);
+  else if (s) {
     const T_ = ST[s.t], upc = Math.round(T_.cost * UPM[s.lv]), miss = 1 - s.hp / s.mhp, repc = Math.ceil((T_.cost || 400) * .5 * miss), refund = sellValue(s);
     const canUp = !T_.fixed && !T_.stairs && !T_.trap && !T_.moat && s.lv < 3;
     html += '<div class="card col small" style="padding:9px"><div class="row" style="justify-content:space-between"><b>' + T_.n + '</b><span class="pill">niveau ' + s.lv + '</span></div>' + (s.sp && s.sp.length ? '<div class="small" style="color:#9bd0ff">' + s.sp.map(k => TSP[k].n).join(' · ') + '</div>' : '') + '<div class="bar"><i style="width:' + Math.round(s.hp / s.mhp * 100) + '%"></i></div><div class="dim">' + Math.round(s.hp) + ' / ' + s.mhp + ' levens' + (T_.trap ? ' · ' + (s.ch | 0) + ' ladingen' : '') + '</div>' + structStats(s, s.lv).slice(1).map(r => '<div class="row" style="justify-content:space-between"><span class="dim">' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div><div class="dim">' + esc(T_.d) + '</div>' +
       (canUp && s.t === 'toren' && TSP_AT[s.lv + 1] ? '<div class="small dim">Kies een verbetering (niveau ' + (s.lv + 1) + ', ' + upc + ' goud):</div>' + TSP_AT[s.lv + 1].map(k => '<button class="btn sm' + (G.gold >= upc ? ' pri' : '') + '" style="text-align:left" data-a="up" data-sp="' + k + '"' + (G.gold >= upc ? '' : ' disabled') + '><b>' + TSP[k].n + '</b><div class="small" style="font-weight:400;opacity:.85">' + esc(TSP[k].d) + '</div><div class="small" style="font-weight:700;opacity:.95">' + structDiff(s, s.lv + 1, (s.sp || []).concat(k)) + '</div></button>').join('') : '') +
       (canUp && !(s.t === 'toren' && TSP_AT[s.lv + 1]) ? '<button class="btn sm' + (G.gold >= upc ? ' pri' : '') + '" data-a="up"' + (G.gold >= upc ? '' : ' disabled') + '>Verbeter naar niveau ' + (s.lv + 1) + ' (' + upc + ' goud)<div class="small" style="font-weight:400;opacity:.9;text-align:left">' + structDiff(s, s.lv + 1) + '</div></button>' : '') +
       (miss > .001 ? '<button class="btn sm" data-a="rep"' + (G.gold >= repc ? '' : ' disabled') + '>Herstel (' + repc + ')</button>' : '') +
-      (T_.fixed ? '' : '<button class="btn sm red" data-a="sell">Verkoop (+' + refund + ')</button>') + '</div>';
+      (s.mnt ? '<button class="btn sm" data-a="selbase">Selecteer de muur eronder</button>' : '') + (!s.mnt && cntRiders(s) ? '<div class="small" style="color:#d8c890">Er staat ' + cntRiders(s) + ' × geschut op (klik nogmaals op het vakje of kies:)</div><button class="btn sm" data-a="seltop">Selecteer het geschut erop</button>' : '') +
+      (T_.fixed ? '' : '<button class="btn sm" data-a="mvstart">Verplaatsen' + (GM.touch ? '' : ' (of lang indrukken)') + '</button><div class="small dim">Dubbelklik: alle ' + T_.n.toLowerCase() + ' selecteren</div>' + '<button class="btn sm red" data-a="sell">Verkoop (+' + refund + ')</button>') + '</div>';
   }
   { const ra = repairAllInfo(); if (ra.n) html += '<button class="btn sm' + (G.gold >= ra.cost ? ' pri' : '') + '" data-a="repall"' + (G.gold >= ra.min ? '' : ' disabled') + ' style="width:100%;margin-top:4px">Herstel alles (H) · ' + ra.n + ' beschadigd · ' + nf(ra.cost) + ' goud</button>'; }
   html += '<button class="btn sm' + (GM.tool === 'sloop' ? ' red' : '') + '" data-a="sloop" style="width:100%;margin-top:4px">' + (GM.tool === 'sloop' ? 'Slopen aan (X)' : 'Slopen / verkopen (X)') + '</button>';
   cats.forEach(c => { html += '<div class="small dim" style="margin-top:4px">' + c + '</div><div class="pal">' + ST_ORDER.filter(t => ST[t].cat === c).map(t => '<button class="pi' + (GM.tool === t ? ' on' : '') + (G.gold < ST[t].cost ? ' no' : '') + '" data-a="tool" data-t="' + t + '">' + ST[t].n + '<small>' + ST[t].cost + ' goud' + (ST_ORDER.indexOf(t) < 9 ? ' · ' + (ST_ORDER.indexOf(t) + 1) : '') + '</small></button>').join('') + '</div>'; });
-  html += '<div class="small dim" style="margin-top:auto">WASD / pijltjes: kijken rond · Q E: draaien · rechtermuisknop slepen: kantelen · scrollen: zoomen · X: slopen · H: herstel alles · V: ping · C: snel bericht · Delete: verkoop wat je aanwijst · B of knop hieronder: naar first-person</div><button class="btn sm" data-a="tofp">Naar first-person (B)</button>';
+  html += '<div class="small dim" style="margin-top:auto">WASD / pijltjes: kijken rond · Q E: draaien · rechtermuisknop slepen: kantelen · scrollen: zoomen · X: slopen · H: herstel alles · V: ping · C: snel bericht · Delete: verkoop wat je aanwijst · lang indrukken: verplaatsen · dubbelklik: alles van dit soort · nogmaals klikken op geschut: de muur eronder · B of knop hieronder: naar first-person</div><button class="btn sm" data-a="tofp">Naar first-person (B)</button>';
   el.innerHTML = html;
 }
 
