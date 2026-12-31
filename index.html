@@ -485,6 +485,7 @@ const ST = {
   smidse: { rt: 1, drag: 'area', n: 'Smidse', cat: 'Gebouwen', w: 2, h: 2, cost: 230, hp: 620, ht: 2.6, d: 'Alle spelers doen meer schade: +6% op niveau 1, meer op een hoger niveau.' },
   kapel: { rt: 1, drag: 'area', n: 'Kapel', cat: 'Gebouwen', w: 2, h: 2, cost: 210, hp: 620, ht: 3.0, d: 'Genezende grond: levensherstel binnen 14 m en tussen waves volledig herstel.' },
   markt: { rt: 1, drag: 'area', n: 'Markt', cat: 'Gebouwen', w: 2, h: 2, cost: 170, hp: 520, ht: 2.2, d: 'Meer goud per gedode vijand: +8% op niveau 1, meer op een hoger niveau.' },
+  bliksem: { rt: 0, n: 'Bliksemafleider', cat: 'Gebouwen', w: 1, h: 1, cost: 130, hp: 420, ht: 1.6, top: 5, mount: 1, rod: 1, d: 'Bliksem slaat altijd in op het hoogste punt. De afleider steekt boven alles uit en vangt de inslagen op voor alles wat lager is binnen 24 m; hijzelf krijgt maar 35% van de schade. Hoger niveau en bovenop een toren of muur: groter bereik.' },
   hart: { n: 'Kasteelhart', cat: '', w: 2, h: 2, cost: 0, hp: 4000, ht: 2.2, fixed: 1, d: 'Het hart van je kasteel. Valt het, dan is het spel voorbij.' }
 };
 /* herkenningspunten in de vier hoeken van de kaart (puur decor, geen effect op het spel); tx/tz in tegels */
@@ -492,7 +493,9 @@ const LANDMARKS = [
   { id: 'vijver', n: 'Vijver', tx: 4.4, tz: 4.4 }, { id: 'ruine', n: 'Ruïne', tx: 59.6, tz: 4.4 },
   { id: 'cirkel', n: 'Steencirkel', tx: 4.4, tz: 59.6 }, { id: 'molen', n: 'Windmolen', tx: 59.6, tz: 59.6 }
 ];
-const ST_ORDER = ['palissade', 'muur', 'toren', 'poort', 'trap', 'ballista', 'pek', 'piek', 'boerderij', 'smidse', 'kapel', 'markt', 'gracht', 'brug', 'olie', 'vuur'];
+const ST_ORDER = ['palissade', 'muur', 'toren', 'poort', 'trap', 'ballista', 'pek', 'piek', 'boerderij', 'smidse', 'kapel', 'markt', 'gracht', 'brug', 'olie', 'vuur', 'bliksem'];
+const ROD_R = [24, 32, 40], ROD_HIT = .35;   // bliksemafleider: beschermingsstraal (m) per niveau en aandeel van de inslagschade dat hij zelf krijgt
+const rodR = (lv, mnt) => ROD_R[Math.max(0, Math.min(2, (lv | 0) - 1))] * (mnt ? 1.2 : 1);   // bovenop een muur of toren reikt hij 20% verder
 const HPM = [1, 1.7, 2.6], FXM = [1, 1.5, 2.2], UPM = [0, .9, 1.8];
 const BALFX = [1, 1.3, 1.6], BALGUN = .5;   // ballista: eigen (mildere) niveaubonus en maximale groepsbonus op geschut
 const balCap = n => 12 + 3 * (n - 1);      // maximaal aantal ballista's: 12, plus 3 per extra speler   // per niveau: levens, effect, upgradekosten t.o.v. basis
@@ -533,7 +536,7 @@ const BOSSTIP = { boss1: 'Roept versterking op en raast bij de helft van zijn le
 /* weer en gebeurtenissen: tot 55% kans per wave vanaf wave 2 */
 const EVENTS = {
   nacht: { c: 'Mist · +30% buit', n: 'Nachtwave', s: 'Dikke mist: je ziet minder ver. +30% goud en ervaring.', rw: 1.3, ic: '🌙' },
-  storm: { c: 'Wind buigt pijlen · bliksem', n: 'Storm', s: 'De wind buigt alle pijlen en bolten af. Bliksem slaat in op je kasteel.', rw: 1.15, ic: '⛈' },
+  storm: { c: 'Wind buigt pijlen · bliksem', n: 'Storm', s: 'De wind buigt alle pijlen en bolten af. Bliksem slaat in op het hoogste punt van je kasteel; een bliksemafleider vangt hem op.', rw: 1.15, ic: '⛈' },
   flank: { c: 'Extra kant · +20% buit', n: 'Flankaanval', s: 'Vijanden komen ook van een extra kant! +20% goud en ervaring.', rw: 1.2, ic: '⚔' },
   maan: { c: 'Sterker · +50% buit', n: 'Bloedmaan', s: 'Vijanden zijn 25% sterker en slaan 20% harder, maar leveren 50% meer buit.', rw: 1.5, hm: 1.25, dmm: 1.2, ic: '🌑' }
 };
@@ -1105,7 +1108,7 @@ function canPlace(type, tx, tz, rot, ignoreId) {
     if (T.bridge && !(o && WD.structs.get(o) && WD.structs.get(o).t === 'gracht')) return 'Een ophaalbrug moet over een slotgracht liggen.';
     if (o && o !== ignoreId) {
       const so = WD.structs.get(o);
-      if (T.mount && so && so.t !== undefined && ST[so.t].walk) { if (WD.occ2[ti(x, z)] && WD.occ2[ti(x, z)] !== ignoreId) return 'Op deze muur staat al geschut.'; continue; }
+      if (T.mount && so && so.t !== undefined && ST[so.t].walk) { if (WD.occ2[ti(x, z)] && WD.occ2[ti(x, z)] !== ignoreId) return 'Op deze muur staat al iets bovenop.'; continue; }
       if (!so || !(REPLACES[type] || []).includes(so.t)) return 'Daar staat al iets.';
       if (WD.occ2[ti(x, z)] && !T.walk) return 'Verkoop eerst het geschut op deze muur.';
     }
@@ -1869,12 +1872,29 @@ function towerTurrets(dt) {
   });
 }
 /* bliksem bij een storm */
+/* hoogte van het hoogste punt van een bouwwerk (m): wat erbovenop staat telt mee, een geschut op een muur ligt dus hoger dan de muur */
+const topOf = o => { const T = ST[o.t]; return (o.mnt ? WD.top[ti(o.x, o.z)] : 0) + (T.top || (T.gate ? 3 : T.ht) || 0); };
+const ctrOf = o => { const T = ST[o.t]; return [(o.x + T.w / 2) * TILE, (o.z + T.h / 2) * TILE]; };
+const STRIKE_SNAP = 9;   // m: de bliksem zoekt het hoogste punt binnen deze afstand van waar hij neerkomt
+/* de dichtstbijzijnde bliksemafleider die dit bouwwerk beschermt: hij moet nog heel zijn, het bouwwerk moet binnen zijn bereik liggen en lager zijn dan hijzelf */
+function rodFor(o) {
+  const [cx, cz] = ctrOf(o), ot = topOf(o); let best = null, bd = 1e9;
+  WD.structs.forEach(r => { if (!ST[r.t].rod || r.hp <= 0 || topOf(r) <= ot) return; const d = dist(cx, cz, (r.x + .5) * TILE, (r.z + .5) * TILE); if (d <= rodR(r.lv, r.mnt) && d < bd) { bd = d; best = r; } });
+  return best;
+}
 function stormStrike() {
-  const list = []; WD.structs.forEach(o => { if (o.t !== 'hart' && !ST[o.t].moat && !ST[o.t].trap) list.push(o); });
-  const o = list.length ? list[Math.floor(Math.random() * list.length)] : null, T = o ? ST[o.t] : null;
+  const list = []; WD.structs.forEach(o => { if (o.t !== 'hart' && o.hp > 0 && !ST[o.t].moat && !ST[o.t].trap) list.push(o); });
+  let o = list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  if (o) {   // de bliksem komt ergens neer en slaat in op het hoogste punt in de buurt (een muur gaat voor een ballista ernaast)
+    const [ox, oz] = ctrOf(o); let bt = topOf(o);
+    list.forEach(q => { if (q === o) return; const c = ctrOf(q); if (dist(c[0], c[1], ox, oz) > STRIKE_SNAP) return; const t = topOf(q); if (t > bt + .01) { bt = t; o = q; } });
+    if (!ST[o.t].rod) { const rod = rodFor(o); if (rod) o = rod; }   // een bliksemafleider (hoger dan het bouwwerk) vangt de inslag op
+  }
+  const T = o ? ST[o.t] : null, rod = !!(T && T.rod);
   const x = o ? (o.x + T.w / 2) * TILE : (HX + 1) * TILE + rnd(-14, 14), z = o ? (o.z + T.h / 2) * TILE : (HZ + 1) * TILE + rnd(-14, 14);
-  emit('strike', { x, z }); if (o) hurtStruct(o, 110 + 6 * G.wave);
-  G.players.forEach(p => { if (!p.down && !p.left && dist(p.x, p.z, x, z) < 2.5) hurtP(p, 40, null); });
+  emit('strike', { x, z, y: rod ? r1((o.mnt ? WD.top[ti(o.x, o.z)] : 0) + T.ht) : 0, rod: rod ? 1 : 0 });
+  if (o) hurtStruct(o, (110 + 6 * G.wave) * (rod ? ROD_HIT : 1));
+  if (!rod) G.players.forEach(p => { if (!p.down && !p.left && dist(p.x, p.z, x, z) < 2.5) hurtP(p, 40, null); });   // op een afleider is de lading geaard: niemand raakt gewond
 }
 
 /* ---------- spelers per tik ---------- */
@@ -2600,6 +2620,17 @@ function addStruct(gb, s, hpf) {
       gb.box(0, .8, 2.4, 1.0, 1.6, .06, WOOD2, .05, true);
       break;
     }
+    case 'bliksem': {   // steenvoet, ijzeren mast met koperen ringen en een scherpe punt; hoger niveau = meer punten
+      const CU = 0xb8743a, FE = 0x4a4e58;
+      gb.cyl(0, 0, 0, .62, .3, STONE, 6, .5); gb.cyl(0, .3, 0, .38, .16, STONE2, 6, .3);
+      gb.cyl(0, .46, 0, .13, 3.7, FE, 6, .08);
+      [1.2, 2.2, 3.2].forEach(y => gb.cyl(0, y, 0, .22, .07, CU, 8, .22));
+      gb.cyl(0, 4.16, 0, .08, .84, CU, 6, .01);
+      if (lv >= 2) [[.38, 0], [-.38, 0], [0, .38], [0, -.38]].forEach(a => { gb.cyl(a[0] * .5, 3.2, a[1] * .5, .04, .6, CU, 4, .01); });
+      if (lv >= 3) gb.cyl(0, 4.4, 0, .16, .06, 0xffd36a, 8, .16);
+      gb.box(0, .2, .45, .5, .25, .08, CU, .05, true);   // aardingskabel naar de grond
+      break;
+    }
     case 'markt': {
       for (let i = 0; i < 2; i++) {
         const x = -1.5 + i * 3.0, cc = i ? 0xd04a3a : 0x3a6ad0;
@@ -3114,7 +3145,7 @@ function spawnCamp(rng) {
 function exploreWaveStart() {
   const X = G.ex; if (!X || G.role === 'client') return;
   X.ch = []; removeCampEnemies(); X.camp = null; recalcBonus();
-  X.np.forEach(n => { if (n.k === 'boer' && n.f) { n.f = 0; n.x = n.hx; n.z = n.hz; X.q.boer.s = 0; X.q.boer.t++; } });
+  X.np.forEach(n => { if (n.k === 'boer' && n.f) { n.f = 0; n.tr = null; n.x = n.hx; n.z = n.hz; X.q.boer.s = 0; X.q.boer.t++; } });
   X.np = X.np.filter(n => n.k !== 'boer' || X.q.boer.t < 3);
   X.v++;
 }
@@ -3210,8 +3241,8 @@ function exploreAct(p, m) {
     else S('De stenen zijn tevreden.');
   } else if (n.k === 'boer') {
     if (G.phase !== 'build') { S('Niet nu! Straks, als het weer rustig is...'); return; }
-    if (q.s === 0) { q.s = 1; n.f = p.id; S('Ik ben verdwaald! Breng me naar het kasteel voor de volgende wave begint, dan beloon ik je goed.'); }
-    else if (q.s === 1) { n.f = p.id; S('Ik volg je. Ga maar, naar het kasteelhart!'); }
+    if (q.s === 0) { q.s = 1; n.f = p.id; n.tr = null; S('Ik ben verdwaald! Breng me naar het kasteel voor de volgende wave begint, dan beloon ik je goed.'); }
+    else if (q.s === 1) { n.f = p.id; n.tr = null; S('Ik volg je. Ga maar, naar het kasteelhart!'); }
   }
   X.v++;
 }
@@ -3238,10 +3269,15 @@ function exploreTick(dt) {
   const boer = X.np.find(n => n.k === 'boer');
   if (boer && boer.f) {   // volgt de speler; komt hij bij het hart, dan is de quest klaar
     const p = G.players.get(boer.f);
-    if (!p || p.left) boer.f = 0;
-    else if (build) {
-      const dx = p.x - boer.x, dz = p.z - boer.z, l = Math.hypot(dx, dz);
-      if (l > 3.2) { const st = Math.min(l - 3, 5.6 * dt); boer.x += dx / l * st; boer.z += dz / l * st; }
+    if (!p || p.left) { boer.f = 0; boer.tr = null; }
+    else if (build) {   // Dries loopt het pad van de speler na (broodkruimels): dat pad is bewezen begaanbaar, dus ook over trappen en muurtoppen
+      const tr = boer.tr || (boer.tr = []), lp = tr.length ? tr[tr.length - 1] : [boer.x, boer.z];
+      if (dist(p.x, p.z, lp[0], lp[1]) >= 1) { tr.push([p.x, p.z]); if (tr.length > 400) tr.shift(); }
+      const l = dist(boer.x, boer.z, p.x, p.z), near = l <= 3.2 && Math.abs(p.y - surfH(boer.x, boer.z)) < 1.6;
+      if (!near) {
+        let mv = 5.6 * dt * (1 + clamp((l - 9) / 10, 0, .9));   // loopt sneller bij als hij achterop raakt
+        while (mv > 1e-4 && tr.length) { const t = tr[0], d = dist(boer.x, boer.z, t[0], t[1]); if (d <= mv) { boer.x = t[0]; boer.z = t[1]; mv -= d; tr.shift(); } else { boer.x += (t[0] - boer.x) / d * mv; boer.z += (t[1] - boer.z) / d * mv; mv = 0; } }
+      }
       const hp = heartPos(); if (dist(boer.x, boer.z, hp[0], hp[1]) < 13) { boer.f = 0; finishQuest('boer', p); }
     }
   }
@@ -3499,7 +3535,8 @@ function setGhost(type, tx, tz, rot, ok, y0) {
   VW.ghost.position.set(tx * TILE, y0 || 0, tz * TILE);
   VW.ghostMat.opacity = ok ? .6 : .3;
   VW.hover.visible = true; VW.hover.material.color.setHex(ok ? 0x66ff88 : 0xff5555); VW.hover.scale.set(T.w * TILE, T.h * TILE, 1); VW.hover.position.set((tx + T.w / 2) * TILE, .08 + (y0 || 0), (tz + T.h / 2) * TILE);
-  if (T.range) { VW.range.visible = true; VW.range.scale.set(T.range, T.range, 1); VW.range.position.set((tx + T.w / 2) * TILE, .12, (tz + T.h / 2) * TILE); } else VW.range.visible = false;
+  if (T.rod) { const rr = rodR(1, (y0 || 0) > 0); VW.range.visible = true; VW.range.scale.set(rr, rr, 1); VW.range.position.set((tx + T.w / 2) * TILE, .12 + (y0 || 0), (tz + T.h / 2) * TILE); }
+  else if (T.range) { VW.range.visible = true; VW.range.scale.set(T.range, T.range, 1); VW.range.position.set((tx + T.w / 2) * TILE, .12, (tz + T.h / 2) * TILE); } else VW.range.visible = false;
 }
 function setGhosts(type, tiles, rot) {
   VW.gpool = VW.gpool || [];
@@ -3520,13 +3557,19 @@ function setDelMarks(tiles) {   // rode markering van wat gesloopt gaat worden
   for (let i = tiles.length; i < VW.dpool.length; i++) VW.dpool[i].visible = false;
 }
 function setSelectMany(list) {
-  const P = VW.selPool || (VW.selPool = []); if (!list || !list.length) { VW.selMesh.visible = false; P.forEach(m => m.visible = false); return; }
+  const P = VW.selPool || (VW.selPool = []); if (!list || list.length !== 1) setRodRing(null); if (!list || !list.length) { VW.selMesh.visible = false; P.forEach(m => m.visible = false); return; }
   if (list.length === 1) { P.forEach(m => m.visible = false); setSelect(list[0]); return; }
   VW.selMesh.visible = false;
   list.forEach((s, i) => { let m = P[i]; if (!m) { m = new THREE.Mesh(VW.selMesh.geometry, VW.selMesh.material); m.rotation.x = -Math.PI / 2; VW.scene.add(m); P[i] = m; } const T = ST[s.t]; m.visible = true; m.scale.set(T.w * TILE * .75, T.w * TILE * .75, 1); m.position.set((s.x + T.w / 2) * TILE, .15 + (s.mnt ? WD.top[ti(s.x, s.z)] : 0), (s.z + T.h / 2) * TILE); });
   for (let i = list.length; i < P.length; i++) P[i].visible = false;
 }
+function setRodRing(s) {   // beschermingsstraal van een geselecteerde bliksemafleider
+  if (!VW.rodRing) { VW.rodRing = new THREE.Mesh(new THREE.RingGeometry(.985, 1, 64), new THREE.MeshBasicMaterial({ color: 0x9fd0ff, side: THREE.DoubleSide, transparent: true, opacity: .5 })); VW.rodRing.rotation.x = -Math.PI / 2; VW.rodRing.visible = false; VW.scene.add(VW.rodRing); }
+  if (!s || !ST[s.t].rod) { VW.rodRing.visible = false; return; }
+  const r = rodR(s.lv, s.mnt); VW.rodRing.visible = true; VW.rodRing.scale.set(r, r, 1); VW.rodRing.position.set((s.x + .5) * TILE, .14 + (s.mnt ? WD.top[ti(s.x, s.z)] : 0), (s.z + .5) * TILE);
+}
 function setSelect(s) {
+  setRodRing(s);
   if (!s) { VW.selMesh.visible = false; return; } const T = ST[s.t];
   VW.selMesh.visible = true; VW.selMesh.scale.set(T.w * TILE * .75, T.w * TILE * .75, 1); VW.selMesh.position.set((s.x + T.w / 2) * TILE, .15 + (s.mnt ? WD.top[ti(s.x, s.z)] : 0), (s.z + T.h / 2) * TILE);
 }
@@ -4007,7 +4050,8 @@ function decoSync() {
       const o = get('n' + n.id, () => {
         const g = new THREE.Group(), m = new THREE.Mesh(npcGeo(n.k), sMats()), nm = n.k === 'boer' ? 'Boer Dries' : NPC_DEF[n.k].n, lb = txtSprite(nm, '#f0e6c8', .5); m.castShadow = true; lb.position.y = 2.85; const mk = markSprite('!', '#ffd24a'); mk.position.y = 3.5; g.add(m, lb, mk); return { g, m, mk, st: '' };
       });
-      const q = X.q[n.k], y = gh(n.x, n.z), mk = npcMark(n); o.g.position.set(n.x, y, n.z);
+      const q = X.q[n.k], y = Math.max(0, surfH(n.x, n.z)), mk = npcMark(n);   // ook op trappen en muurtoppen
+       o.g.position.set(n.x, y, n.z);
       if (o.st !== mk) { o.st = mk; const col = mk === '!' ? '#ffd24a' : mk === '?' ? '#7be07b' : ''; o.mk.visible = !!col; if (col) { o.g.remove(o.mk); o.mk = markSprite(mk, col); o.mk.position.y = 3.5; o.g.add(o.mk); } }
       o.mk.position.y = 3.5 + Math.sin(t * 2.4 + n.id) * .12;
       if (me && dist(me.x, me.z, n.x, n.z) < 14) { const ty = Math.atan2(me.x - n.x, me.z - n.z); let dy = ty - o.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.g.rotation.y += dy * .1; }
@@ -4179,7 +4223,7 @@ function fxEvent(ev) {
     case 'sapblow': puff(ev.x, 1, ev.z, 36, 0x3a342e, 4.5, 6, .9, 5); VW.shake = Math.max(VW.shake, .45); break;
     case 'flame': zoneFx('flame', ev.x, ev.z, ev.r, ev.dur); break;
     case 'ignite': ringFx(ev.x, ev.z, 5, 0xff9a30, .7); puff(ev.x, .6, ev.z, 30, 0xffa030, 4, 4, .9, -1); break;
-    case 'strike': columnFx(ev.x, ev.z, 1.2, 0xe4ecff, .35); ringFx(ev.x, ev.z, 4, 0xe4ecff, .5); puff(ev.x, 1, ev.z, 40, 0xdde8ff, 5, 6, .6, 6); VW.shake = Math.max(VW.shake, .8); VW.lt = 1; break;
+    case 'strike': columnFx(ev.x, ev.z, ev.rod ? .7 : 1.2, ev.rod ? 0xbfe0ff : 0xe4ecff, .35); ringFx(ev.x, ev.z, ev.rod ? 7 : 4, ev.rod ? 0x9fd0ff : 0xe4ecff, .5); puff(ev.x, ev.rod ? Math.max(1, ev.y || 1) : 1, ev.z, ev.rod ? 26 : 40, ev.rod ? 0xa8d4ff : 0xdde8ff, 5, 6, .6, 6); VW.shake = Math.max(VW.shake, .8); VW.lt = 1; break;
     case 'corp': if (G.role === 'client') { G.corp.push({ id: ev.id, x: ev.x, z: ev.z, until: 0 }); } puff(ev.x, .5, ev.z, 6, 0x7aff5a, .5, 1.6, .7, -.6); break;
     case 'corpx': if (G.role === 'client') { const i = G.corp.findIndex(c => c.id === ev.id); if (i >= 0) G.corp.splice(i, 1); } break;
     case 'raise': ringFx(ev.x, ev.z, ev.big ? 3.5 : 2.2, 0x7aff5a, .7); columnFx(ev.x, ev.z, ev.big ? 1.1 : .6, 0x9aff70, .6); puff(ev.x, .4, ev.z, ev.big ? 40 : 22, 0x7aff5a, 1.6, 4, .9, -1); break;
@@ -4828,8 +4872,8 @@ function flyLocal(p, dt) {
   const k = GM.keys, cp = Math.cos(p.pitch);
   if (!p.fl) { p.fl = 1; p.air = true; p.y += 3.2; p.vy = 3; p.vx = p.vz = 0; }
   let f = 0, sd = 0, up = 0;
-  if (!GM.auto) { if (k.KeyW) f += 1; if (k.KeyS) f -= .6; if (k.KeyD) sd -= 1; if (k.KeyA) sd += 1; if (k.Space) up += 1; if (k.KeyC || k.ControlLeft) up -= 1; }
-  if (GM.joy && !GM.auto) { f += GM.joy.y; sd -= GM.joy.x; }
+  if (!GM.auto) { if (k.KeyW) f += 1; if (k.KeyS) f -= .6; if (k.KeyD) sd += 1; if (k.KeyA) sd -= 1; if (k.Space) up += 1; if (k.KeyC || k.ControlLeft) up -= 1; }
+  if (GM.joy && !GM.auto) { f += GM.joy.y; sd += GM.joy.x; }
   const fb = clamp(f, -1, 1), sp = 15 * ((k.ShiftLeft ? 1.5 : 1)), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
   const tx = (sy * cp * fb + -cy * sd) * sp, tz = (cy * cp * fb + sy * sd) * sp, ty = (Math.sin(p.pitch) * fb) * sp + up * 9;
   const r = Math.min(1, dt * 3.2); p.vx = (p.vx || 0) + (tx - (p.vx || 0)) * r; p.vz = (p.vz || 0) + (tz - (p.vz || 0)) * r; p.vy = (p.vy || 0) + (ty - (p.vy || 0)) * r;
@@ -5543,6 +5587,7 @@ function structStats(s, lv, spx) {
   else if (s.t === 'smidse') o.push(['Schade alle spelers', '+' + r0(6 * f) + '%']);
   else if (s.t === 'kapel') o.push(['Herstel binnen 14 m', '+' + n1(2 * f) + ' levens/s']);
   else if (s.t === 'markt') o.push(['Goud per gedode vijand', '+' + r0(8 * f) + '%']);
+  else if (s.t === 'bliksem') o.push(['Beschermt lagere gebouwen binnen', r0(rodR(lv, s.mnt)) + ' m'], ['Schade bij een inslag', r0(ROD_HIT * 100) + '%']);
   else if (s.t === 'toren') {
     const el = sp.includes('elite');
     if (sp.includes('boog') || el) o.push(['Pijlschade', r0(24 * f * gm * (el ? 2.4 : 1))], ['Schiet elke', n1((el ? .7 : 1.15) / (1 + (f - 1) * .3)) + ' s'], ['Bereik pijlen', (el ? 38 : 30) + ' m']);
